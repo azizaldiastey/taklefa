@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12303c">
+<title>حاسبة التكلفة</title>
+<style>
+:root{
+  --bg:#f2f0ec; --card:#ffffff; --ink:#16232a; --ink2:#6b7680; --line:#e6e2da;
+  --accent:#12303c; --accent2:#1d4a5c; --gold:#b8863b; --good:#1d6b4f; --bad:#7a1f1f;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Tahoma,Arial,sans-serif;
+  font-size:15px; line-height:1.35; -webkit-text-size-adjust:100%;
+}
+#errbar{display:none;background:var(--bad);color:#fff;padding:10px 12px;font-size:13px}
+.app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto;background:var(--bg);position:relative}
+
+/* app bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent);color:#fff;padding:14px 16px 12px}
+.bar-title{font-size:13px;opacity:.75;letter-spacing:.2px}
+.bar-sub{font-size:12px;opacity:.85;margin-top:2px}
+.bar-total{display:flex;align-items:baseline;gap:4px}
+.bar-total span:first-child{font-size:22px;font-weight:800;letter-spacing:.3px}
+.bar-total .cur{font-size:11px;opacity:.8}
+
+/* screens */
+.screens{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 16px}
+.screen[hidden]{display:none}
+.card{background:var(--card);border-radius:16px;margin:0 0 12px;box-shadow:0 1px 2px rgba(16,32,40,.06);overflow:hidden}
+.card-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.badge{width:22px;height:22px;border-radius:7px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.card-title{flex:1 1 auto;font-size:14px;font-weight:700}
+.card-total{font-size:14px;font-weight:800;color:var(--accent);white-space:nowrap}
+
+/* result row */
+.row{border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row-btn{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:12px 14px;font:inherit;color:inherit;text-align:right;cursor:pointer}
+.row-btn:active{background:#f7f5f1}
+.row-main{flex:1 1 auto;min-width:0}
+.row-title{font-size:14px;font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row-sub{font-size:12px;color:var(--ink2);margin-top:2px;display:block}
+.row-val{font-size:15px;font-weight:800;white-space:nowrap}
+.chev{flex:0 0 auto;width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:17px;transition:transform .15s ease}
+.row.open .chev{transform:rotate(90deg)}
+.det{display:none;padding:0 14px 12px;background:#faf9f6}
+.row.open .det{display:block}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;padding-top:10px}
+.di{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:5px}
+.dl{font-size:12px;color:var(--ink2)}
+.dv{font-size:13px;font-weight:700;white-space:nowrap}
+.det-note{font-size:11px;color:var(--ink2);margin-top:8px}
+
+/* grand card */
+.card.grand{background:var(--accent);color:#fff;padding:16px}
+.g-label{font-size:12px;opacity:.8}
+.g-val{font-size:30px;font-weight:800;margin-top:2px;letter-spacing:.4px}
+.g-val small{font-size:13px;font-weight:600;opacity:.85}
+.g-sub{font-size:12px;opacity:.85;margin-top:4px}
+
+/* materials */
+.mrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:none}
+.m-main{flex:1 1 auto;min-width:0}
+.m-name{font-size:14px;font-weight:600;display:block}
+.m-sub{font-size:11px;color:var(--ink2);display:block;margin-top:2px}
+.m-qty{font-size:13px;color:var(--ink2);white-space:nowrap}
+.m-cost{font-size:14px;font-weight:800;white-space:nowrap;min-width:88px;text-align:left}
+
+/* inputs */
+.f{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.f-l{flex:1 1 auto;font-size:13.5px;min-width:0}
+.f-l small{display:block;font-size:11px;color:var(--ink2);margin-top:2px;line-height:1.3;white-space:normal}
+.f input{flex:0 0 auto;width:104px;padding:10px 8px;font:inherit;font-size:16px;font-weight:700;text-align:center;color:var(--ink);background:#f7f5f1;border:1px solid var(--line);border-radius:10px}
+.f input:focus{outline:2px solid var(--accent2);background:#fff}
+.seg{display:flex;gap:8px;padding:12px 14px}
+.seg button{flex:1 1 0;padding:12px 8px;font:inherit;font-size:13px;font-weight:700;color:var(--ink2);background:#f7f5f1;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.seg button.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{font-size:11px;color:var(--ink2);padding:0 14px 12px}
+
+/* projects */
+.prow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow.is-on{background:#eef2f4}
+.pname{flex:1 1 auto;font-size:13.5px;font-weight:700}
+.pbadge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;background:#f0f0ee;color:var(--ink2)}
+.prow.is-on .pbadge{background:var(--accent);color:#fff}
+.newproj{display:flex;gap:8px;padding:12px 14px;align-items:center}
+.newproj input{flex:1 1 auto;min-width:0;padding:11px 10px;font:inherit;font-size:14px;font-weight:600;text-align:right;color:var(--ink);background:#f7f5f1;border:1px solid var(--line);border-radius:10px}
+.newproj input:focus{outline:2px solid var(--accent2);background:#fff}
+.btn-new{flex:0 0 auto;padding:11px 14px;font:inherit;font-size:13px;font-weight:800;color:#fff;background:var(--accent);border:0;border-radius:10px;cursor:pointer}
+/* sheets */
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding:2px 0 10px}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font:inherit;font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap;cursor:pointer}
+.chip.is-on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip-b{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f3e7cf;color:#8a6a2a}
+.chip.is-on .chip-b{background:rgba(255,255,255,.22);color:#fff}
+.sheet-note{font-size:11.5px;color:var(--ink2);padding:0 4px 10px;line-height:1.4}
+.pending{padding:16px 14px 18px}
+.p-state{display:inline-block;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;background:#f3e7cf;color:#8a6a2a;margin-bottom:8px}
+.p-note{font-size:12.5px;color:var(--ink2);line-height:1.55}
+/* data screen */
+.store-warn{background:#fdecec;color:#7a1f1f;border:1px solid #f3cfcf;border-radius:14px;padding:11px 13px;font-size:12.5px;font-weight:600;margin:0 0 12px}
+.drow{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.drow:last-child{border-bottom:none}
+.d-main{flex:1 1 auto;min-width:0}
+.d-name{font-size:13.5px;font-weight:600;display:block}
+.d-note{font-size:11px;color:var(--ink2);margin-top:2px;display:block}
+.d-val{font-size:13.5px;font-weight:800;white-space:nowrap;text-align:left;flex:0 0 auto;max-width:52%}
+/* tabs */
+.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);padding:6px 6px 6px}
+.tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px;background:none;border:0;font:inherit;font-size:11px;font-weight:600;color:var(--ink2);cursor:pointer;border-radius:11px;line-height:1.15;white-space:nowrap}
+.tab .ico{font-size:15px;line-height:1}
+.tab.is-on{color:var(--accent);background:#eef2f4}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="التكلفة">
+<meta name="application-name" content="التكلفة">
+<style>
+body.locked .app{visibility:hidden!important}
+#gate{position:fixed;inset:0;z-index:99999;background:#12303c;color:#f2f0ec;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding:24px;direction:rtl}
+#gate .g-card{width:100%;max-width:360px;background:#173a47;border:1px solid #24525f;border-radius:16px;padding:22px 20px;box-sizing:border-box}
+#gate .g-title{font-size:20px;font-weight:800;margin:0 0 6px;text-align:center;color:#fff}
+#gate .g-sub{font-size:13px;color:#a9bcc4;margin:0 0 18px;text-align:center}
+#gate input{width:100%;box-sizing:border-box;padding:13px 12px;font-size:17px;font-weight:700;text-align:center;
+ border:1px solid #2b5c6b;border-radius:10px;background:#0e2b35;color:#fff;direction:ltr;letter-spacing:1px}
+#gate input:focus{outline:2px solid #b8863b;outline-offset:1px}
+#gate button{width:100%;margin-top:12px;padding:13px 12px;font-size:16px;font-weight:800;border:0;border-radius:10px;
+ background:#b8863b;color:#12303c;cursor:pointer}
+#gate button:active{opacity:.85}
+#gate .g-err{min-height:18px;margin-top:10px;font-size:13px;font-weight:700;color:#ffb4a8;text-align:center}
+#gate .g-mark{width:56px;height:56px;margin:0 auto 14px;border-radius:12px;background:#0e2b35;display:flex;align-items:center;justify-content:center}
+#gate .g-mark span{display:block;width:8px;background:#e9e4d9;border-radius:2px}
+#gate .g-mark span.b2{height:20px;margin:0 4px}
+#gate .g-mark span.b1{height:13px}
+#gate .g-mark span.b3{height:27px;background:#b8863b}
+</style>
+</head>
+<body class="locked">
+<div id="errbar" dir="rtl"></div>
+<div id="gate" role="dialog" aria-modal="true" aria-label="فتح التطبيق">
+  <div class="g-card">
+    <div class="g-mark"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+    <div class="g-title">حاسبة التكلفة</div>
+    <div class="g-sub">اكتب الكود عشان تفتح البرنامج</div>
+    <input id="gateCode" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="الكود">
+    <button id="gateBtn" type="button">فتح</button>
+    <div class="g-err" id="gateErr"></div>
+  </div>
+</div>
+<script>
+(function(){
+  /* ====== كود فتح البرنامج — غيّر الرقم هنا بس ====== */
+  var GATE_CODE = "3A.Aziz";
+  /* ================================================ */
+  var GATE_KEY = "azizCalcUnlocked";
+  function isUnlocked(){ try{ return localStorage.getItem(GATE_KEY)==="1"; }catch(e){ return false; } }
+  function remember(){ try{ localStorage.setItem(GATE_KEY,"1"); }catch(e){} }
+  function openApp(){
+    var g=document.getElementById("gate");
+    if(g&&g.parentNode)g.parentNode.removeChild(g);
+    document.body.setAttribute("class","");
+  }
+  if(isUnlocked()){ openApp(); return; }
+  document.body.setAttribute("class","locked");
+  var inp=document.getElementById("gateCode"), btn=document.getElementById("gateBtn"), err=document.getElementById("gateErr");
+  function submit(){
+    var v=(inp&&inp.value)?String(inp.value).replace(/^\s+|\s+$/g,""):"";
+    if(v===GATE_CODE){ remember(); openApp(); return; }
+    if(err)err.textContent="الكود غلط. جرّب تاني.";
+    if(inp){ inp.value=""; try{inp.focus();}catch(e){} }
+  }
+  if(btn)btn.addEventListener("click",submit);
+  if(inp){
+    inp.addEventListener("keydown",function(e){ if(e&&(e.keyCode===13||e.key==="Enter")){ if(e.preventDefault)e.preventDefault(); submit(); } });
+    try{ inp.focus(); }catch(e){}
+  }
+})();
+</script>
+<div class="app">
+  <header class="bar">
+    <div>
+      <div class="bar-title">حاسبة التكلفة</div>
+      <div class="bar-sub" id="barSub">—</div>
+    </div>
+    <div class="bar-total"><span id="topGrand">—</span><span class="cur">ج.م</span></div>
+  </header>
+  <nav class="tabs">
+    <button class="tab" type="button" data-tab="inputs"><span class="ico">✎</span><span>بيانات المشروع</span></button>
+    <button class="tab" type="button" data-tab="materials"><span class="ico">▤</span><span>تفاصيل الخامات</span></button>
+    <button class="tab is-on" type="button" data-tab="results"><span class="ico">▦</span><span>التكلفة</span></button>
+  </nav>
+  <main class="screens">
+    <section class="screen" id="sc-results"></section>
+    <section class="screen" id="sc-materials" hidden></section>
+    <section class="screen" id="sc-inputs" hidden></section>
+  </main>
+</div>
+<script>
+"use strict";
+
+"use strict";
+/* ---------- الأسعار: كلها من عزيز، تسليم الموقع، من غير أي إضافة ---------- */
+var PRICES=[
+ {id:"steel",name:"حديد تسليح",unit:"طن",dec:2,price:45000,src:""},
+ {id:"cement",name:"أسمنت",unit:"طن",dec:2,price:7000,src:""},
+ {id:"sand",name:"رمل",unit:"m3",dec:2,price:500,src:""},
+ {id:"gravel",name:"سن",unit:"m3",dec:2,price:1200,src:""},
+ {id:"blocks",name:"طوب",unit:"ألف طوبة",dec:3,price:2000,src:"",
+  note:""}
+];
+function price(id){
+  var v=DB.price(id);
+  if(typeof v==="number"&&isFinite(v))return v;
+  var p=PRICES.filter(function(x){return x.id===id;})[0];return p?p.price:0;
+}
+
+/* ---------- قواعد الكميات اللي في النص ---------- */
+var RULES={
+  mix:"1 m3 خرسانة = 7 شكاير أسمنت + 0.8 m3 سن + 0.4 m3 رمل، و1 طن أسمنت = 20 شيكارة (شيكارة 50 كجم)",
+  mortar:"1 m3 مونة لكل 25 m2 وش سمك 10 سم، وكل m3 مونة = 1 m3 رمل + 5 شكاير أسمنت",
+  labor:"مصنعية المباني 1,500 ج لكل 1,000 طوبة، ومصنعية الخرسانة 1,500 ج/m3 لأسقف وأعمدة و1,000 ج/m3 لأعمال التأسيس كلها (قواعد وسملات وميد وشدادات)"
+};
+
+/* ---------- اللي لسه من غير سعر عندك ---------- */
+var OPEN=[
+ {id:"plaster",label:"المحارة",unit:"معاملك",why:"مفيش سعر محارة عندك لسه."},
+ {id:"tile",label:"البلاط والسيراميك",unit:"معاملك",why:"مفيش سعر لسه."},
+ {id:"paint",label:"الدهانات",unit:"معاملك",why:"مفيش سعر لسه."}
+];
+
+var COEFS=[
+ {group:"هندسة المشروع",sheet:"conc",items:[
+  {id:"hGF",label:"ارتفاع الدور الأرضي",val:5,unit:"م",mine:true,src:""},
+  {id:"hUp",label:"ارتفاع الأدوار المتكررة",val:3,unit:"م",mine:true,src:""},
+  {id:"flatT",label:"سُمك البلاطة المسطحة",val:0.20,unit:"م",mine:true,src:""},
+  {id:"solidT",label:"سُمك البلاطة العادية",val:0.15,unit:"م",mine:true,src:""},
+  {id:"colW",label:"عرض العمود",val:0.30,unit:"م",mine:true,src:""},
+  {id:"colD",label:"عمق العمود",val:0.70,unit:"م",mine:true,src:""},
+  {id:"areaPerCol",label:"مساحة الدور لكل عمود",val:12,unit:"m2/عمود",mine:true,src:""},
+  {id:"overhang",label:"بروز الأدوار العلوية",val:1.20,unit:"م",mine:true,src:""}
+ ]},
+ {group:"البلاطة والكمرات",sheet:"conc",items:[
+  {id:"beamPct",label:"حجم الكمرات لكل m2 من مساحة الدور",val:0.12,unit:"m3 / m2",mine:true,src:""},
+  {id:"flatSteelKg",label:"حديد البلاطة المسطحة لكل متر مكعب",val:110,unit:"كجم / m3",mine:true,src:""},
+  {id:"solidSteelKg",label:"حديد البلاطة العادية لكل متر مكعب",val:60,unit:"كجم / m3",mine:true,src:""}
+ ]},
+ {group:"المباني",sheet:"mas",items:[
+  {id:"wallRatio",label:"نسبة الحوائط في المسقط",val:12,unit:"% من مساحة الدور",mine:true,src:""},
+  {id:"wallThk",label:"سُمك الحوائط",val:0.10,unit:"م",mine:true,src:""},
+  {id:"masWallH",label:"ارتفاع المباني",val:"",unit:"م",opt:true,mine:false,src:""},
+  {id:"brickL",label:"طول الطوبة",val:0.20,unit:"م",mine:true,src:""},
+  {id:"brickW",label:"عرض الطوبة",val:0.10,unit:"م",mine:true,src:""},
+  {id:"brickH",label:"ارتفاع الطوبة",val:0.05,unit:"م",mine:true,src:""},
+  {id:"joint",label:"سُمك المونة",val:0.01,unit:"م",mine:true,src:""},
+  {id:"layFace",label:"الوش اللي بترصف عليه",type:"select",val:"W",mine:false,src:"",opts:[{v:"L",t:"حائط 20 سم (وش 10×5)"},{v:"W",t:"حائط 10 سم (وش 20×5)"},{v:"H",t:"حائط 5 سم (وش 20×10)"}]}
+ ]},
+ {group:"أعمال التأسيس",sheet:"conc",items:[
+  {id:"foundPct",label:"نسبة خرسانة أعمال التأسيس",val:80,unit:"% من مساحة الدور الأرضي",mine:true,src:""},
+  {id:"foundThk",label:"سُمك خرسانة أعمال التأسيس",val:0.70,unit:"م",mine:true,src:""},
+  {id:"footSteelKg",label:"حديد أعمال التأسيس لكل متر مكعب",val:100,unit:"كجم / m3",mine:true,src:""}
+ ]},
+ {group:"الأعمدة",sheet:"conc",items:[
+  {id:"colSteelKg",label:"حديد الأعمدة لكل متر مكعب",val:90,unit:"كجم / m3",mine:true,src:""}
+ ]},
+ {group:"خلطة الخرسانة",sheet:"conc",items:[
+  {id:"mixBags",label:"شكاير أسمنت لكل m3 خرسانة",val:7,unit:"شيكارة/m3",mine:true,src:""},
+  {id:"mixGravel",label:"سن لكل m3 خرسانة",val:0.8,unit:"m3/m3",mine:true,src:""},
+  {id:"mixSand",label:"رمل لكل m3 خرسانة",val:0.4,unit:"m3/m3",mine:true,src:""},
+  {id:"bagsPerTon",label:"شكاير في الطن",val:20,unit:"شيكارة/طن",mine:true,src:""}
+ ]},
+ {group:"مونة المباني",sheet:"mas",items:[
+  {id:"mortarM2PerM3",label:"المونة لكل متر مكعب",val:25,unit:"m2 وش / m3",mine:true,src:""},
+  {id:"mortarSand",label:"رمل لكل m3 مونة",val:1,unit:"m3",mine:true,src:""},
+  {id:"mortarBags",label:"شكاير أسمنت لكل m3 مونة",val:5,unit:"شيكارة",mine:true,src:""}
+ ]},
+ {group:"مصنعية الخرسانة",sheet:"conc",items:[
+  {id:"labSlabCol",label:"مصنعية خرسانة الأسقف والأعمدة",val:1500,unit:"ج / m3",mine:true,src:""},
+  {id:"labFoot",label:"مصنعية خرسانة أعمال التأسيس",val:1000,unit:"ج / m3",mine:true,src:""}
+ ]},
+ {group:"مصنعية المباني",sheet:"mas",items:[
+  {id:"labMasonry",label:"مصنعية المباني",val:1500,unit:"ج / ألف طوبة",mine:true,src:""}
+ ]}
+];
+
+/* ---------- شيتات بيانات المشروع: كل بند لوحده، وكل شيت بيانات ---------- */
+var SHEETS=[
+ {id:"proj",name:"المشروع",kind:"project",
+  note:""},
+ {id:"conc",name:"الخرسانة",kind:"coefs",
+  note:""},
+ {id:"mas",name:"المباني",kind:"coefs",
+  note:""},
+ {id:"prices",name:"الأسعار",kind:"prices",
+  note:""}
+];
+
+var state={slab:"flat"};
+
+/* ================= طبقة البيانات: كل الأرقام في مكان واحد ================= */
+function stamp(){
+  var d=new Date();
+  function p(n){return (n<10?"0":"")+n;}
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" - "+p(d.getHours())+":"+p(d.getMinutes());
+}
+var DB=(function(){
+  var KEY="azizBuildCostV16";
+  var BASE=["plotArea","buildRatio","floors","plotL","plotW","facades"];
+  var api={key:KEY,version:16,active:"",projects:{},storage:true,storageMsg:"",savedAt:"",pending:{}};
+  function elById(id){return document.getElementById(id);}
+  function coefIds(){
+    var a=[];
+    for(var i=0;i<COEFS.length;i++){for(var j=0;j<COEFS[i].items.length;j++)a.push("c_"+COEFS[i].items[j].id);}
+    for(var k=0;k<OPEN.length;k++)a.push("o_"+OPEN[k].id);
+    for(var s=0;s<SHEETS.length;s++){
+      var flds=SHEETS[s].fields||[];
+      for(var f=0;f<flds.length;f++)a.push("c_"+flds[f].id);
+    }
+    return a;
+  }
+  api.blank=function(name){
+    return {name:name||"مشروع عزيز",createdAt:stamp(),updatedAt:stamp(),slab:"flat",inputs:{},prices:{}};
+  };
+  /* الواجهة بتكتب هنا، والحساب بيقرا من هنا */
+  api.capture=function(){
+    var p=api.projects[api.active];
+    if(!p){p=api.blank();api.projects[api.active]=p;}
+    var ids=BASE.concat(coefIds());
+    for(var i=0;i<ids.length;i++){var e=elById(ids[i]);if(e)p.inputs[ids[i]]=e.value;}
+    for(var k=0;k<PRICES.length;k++){p.prices[PRICES[k].id]=PRICES[k].price;}
+    p.slab=state.slab;
+    if(state.sheet)p.sheet=state.sheet;
+    p.updatedAt=stamp();
+    api.savedAt=p.updatedAt;
+    return p;
+  };
+  api.apply=function(d){
+    api.pending={};
+    var keys=(d.inputs)?Object.keys(d.inputs):[];
+    for(var i=0;i<keys.length;i++){
+      api.pending[keys[i]]=d.inputs[keys[i]];
+      var e=elById(keys[i]);
+      if(e&&e.value!==api.pending[keys[i]])e.value=api.pending[keys[i]];
+    }
+    for(var k=0;k<PRICES.length;k++){
+      var v=(d.prices)?d.prices[PRICES[k].id]:undefined;
+      if(typeof v==="number"&&isFinite(v))PRICES[k].price=v;
+    }
+    if(d.slab)state.slab=d.slab;
+    if(d.sheet)state.sheet=d.sheet;
+    api.savedAt=d.updatedAt||"";
+  };
+  api.val=function(id){
+    var p=api.projects[api.active];
+    if(p&&p.inputs&&p.inputs[id]!==undefined&&p.inputs[id]!==null)return p.inputs[id];
+    var e=elById(id);
+    return e?e.value:undefined;
+  };
+  api.price=function(id){
+    var p=api.projects[api.active];
+    if(p&&p.prices&&typeof p.prices[id]==="number")return p.prices[id];
+    return undefined;
+  };
+  api.count=function(){
+    var p=api.projects[api.active];
+    if(!p||!p.inputs)return 0;
+    return Object.keys(p.inputs).length;
+  };
+  api.probe=function(){
+    try{localStorage.setItem("__bc_probe","1");localStorage.removeItem("__bc_probe");return true;}
+    catch(e){return false;}
+  };
+  api.save=function(){
+    api.capture();
+    if(!api.storage)return false;
+    try{
+      localStorage.setItem(KEY,JSON.stringify({version:api.version,active:api.active,projects:api.projects}));
+      return true;
+    }catch(e){
+      api.storage=false;
+      api.storageMsg="المتصفح مانع الحفظ على الجهاز ("+((e&&e.name)?e.name:"خطأ")+"). الأرقام شغالة في الصفحة، بس مش هتتحفظ لما تقفلها.";
+      return false;
+    }
+  };
+  api.load=function(){
+    if(!api.probe()){
+      api.storage=false;
+      api.storageMsg="المتصفح مانع الحفظ على الجهاز. الأرقام شغالة في الصفحة، بس مش هتتحفظ لما تقفلها.";
+      return false;
+    }
+    var raw=null;
+    try{raw=localStorage.getItem(KEY);}
+    catch(e){api.storage=false;api.storageMsg="المتصفح مانع الحفظ على الجهاز.";return false;}
+    if(!raw)return false;
+    var o=null;
+    try{o=JSON.parse(raw);}catch(e){return false;}
+    if(!o||!o.projects||typeof o.projects!=="object")return false;
+    var names=Object.keys(o.projects);
+    if(!names.length)return false;
+    api.projects=o.projects;
+    api.active=(o.active&&o.projects[o.active])?o.active:names[0];
+    api.apply(api.projects[api.active]);
+    return true;
+  };
+  api.init=function(){
+    api.active="مشروع عزيز";
+    var ok=api.load();
+    if(!ok){
+      api.projects[api.active]=api.blank();
+      api.save();
+    }
+    return api;
+  };
+  api.list=function(){return Object.keys(api.projects);};
+  api.current=function(){return api.projects[api.active];};
+  api.newProject=function(name){
+    if(!name)return false;
+    if(!api.projects[name])api.projects[name]=api.blank(name);
+    api.active=name;api.apply(api.projects[name]);api.save();return true;
+  };
+  api.createProject=function(name){
+    var nm=String(name||"").replace(/^\s+|\s+$/g,"");
+    if(!nm)return {ok:false,msg:"اكتب اسم المشروع الأول."};
+    if(api.projects[nm])return {ok:false,msg:"في مشروع بالاسم ده بالفعل."};
+    api.capture();
+    var cur=api.projects[api.active]||{};
+    var np=api.blank(nm);
+    var src=(cur.inputs)||{};
+    var keys=Object.keys(src);
+    for(var i=0;i<keys.length;i++){
+      var k=keys[i];
+      if(k.indexOf("c_")===0)np.inputs[k]=src[k];
+    }
+    var pr=(cur.prices)||{};
+    var pk=Object.keys(pr);
+    for(var q=0;q<pk.length;q++)np.prices[pk[q]]=pr[pk[q]];
+    np.slab=cur.slab||"flat";
+    np.sheet=state.sheet||"proj";
+    api.projects[nm]=np;
+    api.active=nm;
+    api.apply(np);
+    return {ok:true,msg:"اتفتح مشروع «"+nm+"»"};
+  };
+  api.switchTo=function(name){
+    if(!api.projects[name])return false;
+    api.capture();api.active=name;api.apply(api.projects[name]);api.save();return true;
+  };
+  return api;
+})();
+function num(id){var v=parseFloat(DB.val(id));return isFinite(v)?v:0;}
+function has(id){var v=DB.val(id);return !!(v!==undefined&&v!==null&&v!==""&&isFinite(parseFloat(v)));}
+function cv(id){return num("c_"+id);}
+function cvs(id){var e=document.getElementById("c_"+id);return e?String(e.value):"";}
+function fmt(x,d){
+  if(x===null||x===undefined||!isFinite(x))return "—";
+  var dec=(d===undefined)?0:d;
+  if(dec<0)dec=0; if(dec>6)dec=6;
+  var neg=(x<0); var a=Math.abs(x);
+  var s=a.toFixed(dec), parts=s.split(".");
+  parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");
+  return (neg?"-":"")+parts.join(".");
+}
+function each(list,fn){if(!list)return;for(var i=0;i<list.length;i++)fn(list[i],i);}
+function showErr(where,e){
+  var msg=(e&&e.message)?e.message:String(e);
+  var b=document.getElementById("errbar");
+  if(b){b.style.display="block";var d=document.createElement("div");d.textContent="خطأ في "+where+": "+msg;b.appendChild(d);}
+}
+function safeRun(where,fn){try{fn();}catch(e){showErr(where,e);}}
+window.onerror=function(m,src,l,c,e){showErr("الصفحة",m+(l?" (سطر "+l+")":""));return false;};
+function el(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e;}
+function need(){return "<span class='empty'>محتاج رقمك</span>";}
+function brickFaces(){
+  var L=cv("brickL"),W=cv("brickW"),H=cv("brickH"),J=cv("joint");
+  function pm(a,b){var f=(a+J)*(b+J);return f>0?1/f:0;}
+  function t2(v){return fmt(v*100,0);}
+  return {
+    L:{perM2:pm(W,H),title:"حائط "+t2(L)+" سم",faceLabel:t2(W)+"×"+t2(H),a:t2(W),b:t2(H),thk:L},
+    W:{perM2:pm(L,H),title:"حائط "+t2(W)+" سم",faceLabel:t2(L)+"×"+t2(H),a:t2(L),b:t2(H),thk:W},
+    H:{perM2:pm(L,W),title:"حائط "+t2(H)+" سم",faceLabel:t2(L)+"×"+t2(W),a:t2(L),b:t2(W),thk:H}
+  };
+}
+
+/* ===== الحساب: مرحلة مرحلة، وكل مرحلة دور دور ===== */
+function mixFor(V){
+  var per=cv("bagsPerTon")>0?cv("bagsPerTon"):20;
+  var bags=V*cv("mixBags");
+  var cem=bags/per, sand=V*cv("mixSand"), grav=V*cv("mixGravel");
+  return {V:V,bags:bags,cem:cem,sand:sand,grav:grav,
+    cost:cem*price("cement")+sand*price("sand")+grav*price("gravel")};
+}
+
+function calc(){
+  var P=num("plotArea"),r=num("buildRatio")/100,nF=Math.max(1,Math.round(num("floors")));
+  var ov=cv("overhang");
+  var F0=P*r;
+  /* أبعاد المبنى في المسقط: من أبعاد القطعة لو موجودة، وإلا مربع */
+  var Lp=num("plotL"),Wp=num("plotW"),bL,bw;
+  if(Lp>0&&Wp>0&&F0>0){var kk=Math.sqrt(F0/(Lp*Wp));bL=Lp*kk;bw=Wp*kk;}
+  else{bL=Math.sqrt(F0);bw=Math.sqrt(F0);}
+  /* عدد الواجهات المكشوفة هو اللي بيحدد البروز */
+  var nFac=Math.min(4,Math.max(1,Math.round(num("facades")||4)));
+  /* كل واجهة مكشوفة بتتضرب في البروز لوحدها */
+  var facLens=(nFac===1)?[bL]:(nFac===2)?[bw,bL]:(nFac===3)?[bw,bw,bL]:[bw,bL,bw,bL];
+  var ovLen=0;for(var fi=0;fi<facLens.length;fi++)ovLen+=facLens[fi];
+  var ovArea=ov*ovLen;
+  var F1=F0+ovArea;
+  var perim=2*(bw+bL);
+  var t=(state.slab==="flat")?cv("flatT"):cv("solidT");
+
+  var floors=[],A=0,sumAreaHeight=0;
+  for(var i=0;i<nF;i++){
+    var a=(i===0)?F0:F1, h=(i===0)?cv("hGF"):cv("hUp");
+    floors.push({i:i,name:floorName(i),area:a,h:h});
+    A+=a;sumAreaHeight+=a*h;
+  }
+  var effH=(A>0)?(sumAreaHeight/A):0;
+
+  /* ---------- المرحلة 1: أعمال التأسيس (قواعد + سملات + ميد + شدادات) ---------- */
+  var burArea=F0*cv("foundPct")/100;      /* مساحة خرسانة أعمال التأسيس من مساحة الدور الأرضي */
+  var burThk=cv("foundThk");
+  var Vbur=burArea*burThk;
+  var sBur=Vbur*cv("footSteelKg")/1000;   /* حديد أعمال التأسيس = مكعب الخرسانة × كجم الحديد في المتر المكعب */
+  var mixBur=mixFor(Vbur);
+  var bur={name:"أعمال التأسيس — قواعد وسملات وميد وشدادات",V:Vbur,area:burArea,thk:burThk,steel:sBur,mix:mixBur,
+    steelCost:sBur*price("steel"),
+    lab:Vbur*cv("labFoot"),
+    get materials(){return mixBur.cost+this.steelCost;},
+    get total(){return this.materials+this.lab;}};
+
+  /* ---------- المرحلة 2: الأعمدة — العدد ثابت من الدور الأرضي ---------- */
+  var sumH=floors.reduce(function(a,f){return a+f.h;},0);
+  var nCol=Math.ceil(F0/((cv("areaPerCol")>0)?cv("areaPerCol"):12));
+  /* حديد الأعمدة = مكعب العمود × كجم الحديد في المتر المكعب × عدد الأعمدة — مفيش أي علاقة بالمساحات أو الواجهات */
+  var colSec=cv("colW")*cv("colD"), kgM3=cv("colSteelKg"), colSteelTotal=0;
+  var cols=floors.map(function(f){
+    var Vc=colSec*f.h;                 /* مكعب العمود الواحد */
+    var kgCol=Vc*kgM3;                 /* حديد العمود الواحد بالكيلو */
+    var V=nCol*Vc;                     /* خرسانة الدور */
+    var s=nCol*kgCol/1000;             /* حديد الدور بالطن */
+    colSteelTotal+=s;
+    var m=mixFor(V);
+    var steelCost=s*price("steel");
+    var lab=V*cv("labSlabCol");
+    return {name:f.name,area:f.area,h:f.h,nc:nCol,V:V,steel:s,mix:m,steelCost:steelCost,lab:lab,
+      Vc:Vc,kgCol:kgCol,
+      sub:"<bdi dir='ltr'>"+nCol+" × "+fmt(cv("colW"),2)+" × "+fmt(cv("colD"),2)+" × "+fmt(f.h,2)+" = "+fmt(Vc,3)+" m3</bdi> للعمود",
+      materials:m.cost+steelCost,total:m.cost+steelCost+lab};
+  });
+
+  /* ---------- المرحلة 3: الأسقف دور دور ---------- */
+  var slabs=floors.map(function(f){
+    var V=f.area*t;
+    var beam=(state.slab==="solid")?cv("beamPct")*f.area:0;
+    V+=beam;
+    /* حديد البلاطة = مكعب خرسانة البلاطة (والكمرات في العادية) × كجم الحديد في المتر المكعب */
+    var kgSlab=(state.slab==="flat")?cv("flatSteelKg"):cv("solidSteelKg");
+    var s=V*kgSlab/1000;
+    var m=mixFor(V);
+    var steelCost=s*price("steel");
+    var lab=V*cv("labSlabCol");
+    return {name:f.name,area:f.area,h:f.h,V:V,beam:beam,steel:s,kgSlab:kgSlab,mix:m,steelCost:steelCost,lab:lab,
+      kgM2:(f.area>0)?s*1000/f.area:0,
+      materials:m.cost+steelCost,total:m.cost+steelCost+lab};
+  });
+
+  /* ---------- المرحلة 4: المباني دور دور ---------- */
+  var wr=cv("wallRatio")/100, wt=cv("wallThk")>0?cv("wallThk"):0.10;
+  var masH=cv("masWallH");
+  var faces=brickFaces(), faceKey=cvs("layFace")||"W", face=faces[faceKey]||faces.W;
+  var mas=floors.map(function(f){
+    var hh=(masH>0)?masH:f.h;
+    var faceArea=(wr*f.area/wt)*hh;
+    var bricks=faceArea*face.perM2;
+    var mm3=(cv("mortarM2PerM3")>0)?faceArea/cv("mortarM2PerM3"):0;
+    var mSand=mm3*cv("mortarSand"), mBags=mm3*cv("mortarBags");
+    var mCem=(cv("bagsPerTon")>0)?mBags/cv("bagsPerTon"):0;
+    var brickCost=(bricks/1000)*price("blocks");
+    var matCost=brickCost+mSand*price("sand")+mCem*price("cement");
+    var lab=(bricks/1000)*cv("labMasonry");
+    return {name:f.name,area:f.area,h:f.h,hh:hh,face:faceArea,bricks:bricks,mortar:mm3,
+      mSand:mSand,mBags:mBags,mCem:mCem,brickCost:brickCost,materials:matCost,lab:lab,total:matCost+lab};
+  });
+
+  function sum(list,key){return list.reduce(function(a,b){return a+(b[key]||0);},0);}
+  var st2={V:sum(cols,"V"),steel:sum(cols,"steel"),materials:sum(cols,"materials"),lab:sum(cols,"lab"),total:sum(cols,"total")};
+  var st3={V:sum(slabs,"V"),steel:sum(slabs,"steel"),materials:sum(slabs,"materials"),lab:sum(slabs,"lab"),total:sum(slabs,"total")};
+  var st4={face:sum(mas,"face"),bricks:sum(mas,"bricks"),mortar:sum(mas,"mortar"),
+    mSand:sum(mas,"mSand"),mCem:sum(mas,"mCem"),mBags:sum(mas,"mBags"),
+    brickCost:sum(mas,"brickCost"),materials:sum(mas,"materials"),lab:sum(mas,"lab"),total:sum(mas,"total")};
+
+  var grand=bur.total+st2.total+st3.total+st4.total;
+  var noMortar=grand-(st4.mSand*price("sand")+st4.mCem*price("cement"));
+
+  /* ---------- مواد المشروع كله: مجموع المراحل ---------- */
+  var cemConc=bur.mix.cem+st2.V*cv("mixBags")/Math.max(1,cv("bagsPerTon"))+st3.V*cv("mixBags")/Math.max(1,cv("bagsPerTon"));
+  var sandConc=bur.mix.sand+st2.V*cv("mixSand")+st3.V*cv("mixSand");
+  var gravConc=bur.mix.grav+st2.V*cv("mixGravel")+st3.V*cv("mixGravel");
+  var proj={
+    cem:cemConc+st4.mCem, cemConc:cemConc, cemMort:st4.mCem,
+    bags:(cemConc+st4.mCem)*Math.max(1,cv("bagsPerTon")),
+    sand:sandConc+st4.mSand, sandConc:sandConc, sandMort:st4.mSand,
+    grav:gravConc, steel:bur.steel+st2.steel+st3.steel, bricks:st4.bricks, mortar:st4.mortar,
+    labConc:bur.lab+st2.lab+st3.lab, labMas:st4.lab
+  };
+  proj.cost={
+    cem:proj.cem*price("cement"), sand:proj.sand*price("sand"), grav:proj.grav*price("gravel"),
+    steel:proj.steel*price("steel"), bricks:proj.bricks/1000*price("blocks"),
+    labConc:proj.labConc, labMas:proj.labMas
+  };
+
+  return {P:P,r:r,nF:nF,F0:F0,F1:F1,perim:perim,A:A,effH:effH,t:t,floors:floors,
+    bur:bur,cols:cols,slabs:slabs,mas:mas,st2:st2,st3:st3,st4:st4,
+    face:face,faceKey:faceKey,faces:faces,wallRatio:wr,wallThk:wt,masH:masH,
+    nFac:nFac,bw:bw,bL:bL,ov:ov,ovLen:ovLen,facLens:facLens,ovArea:ovArea,
+    nCol:nCol,sumH:sumH,colSteelTotal:colSteelTotal,colSec:colSec,kgM3:kgM3,
+    Vconc:bur.V+st2.V+st3.V,steelT:bur.steel+st2.steel+st3.steel,
+    grand:grand,noMortar:noMortar,proj:proj};
+}
+
+/* ---------- الحفظ والاسترجاع: كله من طبقة البيانات ---------- */
+function save(){DB.save();}
+function load(){DB.load();}
+
+/* ================= واجهة التطبيق ================= */
+state.tab = "results";
+state.open = {};
+
+function clearNode(n){while(n.firstChild)n.removeChild(n.firstChild);}
+function u(a,b){return "<bdi dir='ltr'>"+a+(b?" "+b:"")+"</bdi>";}
+function hasAr(x){return /[\u0600-\u06FF]/.test(String(x));}
+function fmtBags(x){return (Math.round(x)===x)?fmt(x,0):fmt(x,1);}
+
+function mkCard(num,title,total){
+  var c=el("section","card");
+  var h=el("div","card-head");
+  if(num)h.appendChild(el("span","badge",num));
+  h.appendChild(el("span","card-title",title));
+  if(total!==null&&total!==undefined&&total!=="")h.appendChild(el("span","card-total",total));
+  c.appendChild(h);
+  return c;
+}
+
+function mkDetailGrid(details){
+  var grid=el("div","dgrid");
+  for(var i=0;i<details.length;i++){
+    var di=el("div","di");
+    di.appendChild(el("span","dl",details[i][0]));
+    var dv=String(details[i][1]);
+    di.appendChild(el("span","dv",hasAr(dv)?dv:u(dv)));
+    grid.appendChild(di);
+  }
+  return grid;
+}
+
+function mkRow(key,title,sub,value,details){
+  var isOpen=!!state.open[key];
+  var row=el("div","row"+(isOpen?" open":""));
+  row.setAttribute("data-key",key);
+  var btn=el("button","row-btn");
+  btn.setAttribute("type","button");
+  btn.setAttribute("aria-expanded",isOpen?"true":"false");
+  var main=el("div","row-main");
+  main.appendChild(el("span","row-title",title));
+  main.appendChild(el("span","row-sub",sub));
+  btn.appendChild(main);
+  btn.appendChild(el("span","row-val",value));
+  btn.appendChild(el("span","chev","›"));
+  row.appendChild(btn);
+  var det=el("div","det");
+  det.appendChild(mkDetailGrid(details));
+  row.appendChild(det);
+  btn.addEventListener("click",function(){
+    var open=row.className.indexOf("open")>-1;
+    row.className=open?"row":"row open";
+    btn.setAttribute("aria-expanded",open?"false":"true");
+    state.open[key]=!open;
+  });
+  return row;
+}
+
+function mixDetail(m){
+  return [["أسمنت",fmt(m.cem,2)+" طن"],["شكاير",fmtBags(m.bags)+" شيكارة"],
+          ["رمل",fmt(m.sand,1)+" m3"],["سن",fmt(m.grav,1)+" m3"]];
+}
+
+/* التقريب للعرض: الصفوف بتجمع بالظبط على إجمالي المرحلة، والمراحل على الإجمالي */
+function fitTo(vals,target){
+  var out=[],sum=0,i,max=0;
+  for(i=0;i<vals.length;i++){out[i]=Math.round(vals[i]);sum+=out[i];}
+  if(!out.length)return out;
+  var diff=Math.round(target)-sum;
+  if(diff!==0){
+    for(i=1;i<vals.length;i++){if(vals[i]>vals[max])max=i;}
+    out[max]+=diff;
+  }
+  return out;
+}
+
+function renderResults(d){
+  var box=document.getElementById("sc-results");
+  clearNode(box);
+
+  var grandDisp=Math.round(d.grand);
+  var stageDisp=fitTo([d.bur.total,d.st2.total,d.st3.total,d.st4.total],grandDisp);
+  var colVals=[],slabVals=[],masVals2=[],i0;
+  for(i0=0;i0<d.cols.length;i0++)colVals.push(d.cols[i0].total);
+  for(i0=0;i0<d.slabs.length;i0++)slabVals.push(d.slabs[i0].total);
+  for(i0=0;i0<d.mas.length;i0++)masVals2.push(d.mas[i0].total);
+  var colDisp=fitTo(colVals,stageDisp[1]);
+  var slabDisp=fitTo(slabVals,stageDisp[2]);
+  var masDisp=fitTo(masVals2,stageDisp[3]);
+
+  /* 1 — أعمال التأسيس */
+  var c1=mkCard("1","أعمال التأسيس","");
+  var det1=[["خرسانة",fmt(d.bur.V,1)+" m3"]]
+    .concat(mixDetail(d.bur.mix))
+    .concat([["حديد",fmt(d.bur.steel,2)+" طن"],["مصنعية",fmt(d.bur.lab)]]);
+  c1.appendChild(mkRow("bur","قواعد وسملات وميد وشدادات",u(fmt(d.bur.V,1),"m3"),fmt(stageDisp[0]),det1));
+  box.appendChild(c1);
+
+  /* 2 — الأعمدة */
+  var c2=mkCard("2","الأعمدة",fmt(stageDisp[1]));
+  for(var i=0;i<d.cols.length;i++){
+    var f=d.cols[i];
+    var det=[["خرسانة",fmt(f.V,1)+" m3"],["عمود واحد",fmt(f.Vc,3)+" m3"],["حديد العمود",fmt(f.kgCol,1)+" كجم"]]
+      .concat(mixDetail(f.mix))
+      .concat([["حديد الدور",fmt(f.steel,2)+" طن"],["مصنعية",fmt(f.lab)]]);
+    c2.appendChild(mkRow("col"+i,f.name,d.nCol+" عمود · "+u(fmt(f.V,1),"m3"),fmt(colDisp[i]),det));
+  }
+  box.appendChild(c2);
+
+  /* 3 — الأسقف */
+  var c3=mkCard("3","الأسقف · "+(state.slab==="flat"?"بلاطة مسطحة 20 سم":"بلاطة عادية 15 سم"),fmt(stageDisp[2]));
+  for(var j=0;j<d.slabs.length;j++){
+    var s=d.slabs[j];
+    var dets;
+    if(state.slab==="flat"){
+      var tF=cv("flatT");
+      dets=[["سُمك البلاطة",fmt(tF,2)+" م"],["خرسانة لكل m2",fmt(tF,2)+" m3"],
+            ["حديد لكل m2",fmt(tF*cv("flatSteelKg"),1)+" كجم"],
+            ["خرسانة الدور",fmt(s.V,1)+" m3"]];
+    }else{
+      var tS=cv("solidT"),bS=cv("beamPct");
+      dets=[["سُمك البلاطة",fmt(tS,2)+" م"],["كمرات لكل m2",fmt(bS,2)+" m3"],
+            ["خرسانة لكل m2",fmt(tS+bS,2)+" m3"],
+            ["حديد لكل m2",fmt((tS+bS)*cv("solidSteelKg"),1)+" كجم"],
+            ["خرسانة الدور",fmt(s.V,1)+" m3"]];
+      if(s.beam>0)dets.push(["كمرات الدور",fmt(s.beam,1)+" m3"]);
+    }
+    dets=dets.concat(mixDetail(s.mix)).concat([["حديد",fmt(s.steel,2)+" طن"],["مصنعية",fmt(s.lab)]]);
+    c3.appendChild(mkRow("slab"+j,s.name,u(fmt(s.area,1),"m2")+" · "+u(fmt(s.V,1),"m3"),fmt(slabDisp[j]),dets));
+  }
+  box.appendChild(c3);
+
+  /* 4 — المباني */
+  var c4=mkCard("4","المباني",fmt(stageDisp[3]));
+  for(var k=0;k<d.mas.length;k++){
+    var m=d.mas[k];
+    var detm=[["وش",fmt(m.face)+" m2"],["طوب",fmt(m.bricks)],["مونة",fmt(m.mortar,1)+" m3"],
+      ["رمل المونة",fmt(m.mSand,1)+" m3"],["أسمنت المونة",fmt(m.mCem,2)+" طن"],["مصنعية",fmt(m.lab)]];
+    c4.appendChild(mkRow("mas"+k,m.name,u(fmt(m.face),"m2")+" · "+u(fmt(m.bricks))+" طوبة",fmt(masDisp[k]),detm));
+  }
+  box.appendChild(c4);
+
+  /* الإجماليات */
+  var sTot=mkCard("","الإجماليات","");
+  sTot.appendChild(mrow("إجمالي خرسانات المبني","",fmt(d.bur.total+d.st2.total+d.st3.total)+" ج.م"));
+  sTot.appendChild(mrow("إجمالي مباني الطوب","",fmt(d.st4.total)+" ج.م"));
+  box.appendChild(sTot);
+
+  /* الإجمالي */
+  var g=el("section","card grand");
+  g.appendChild(el("div","g-label","إجمالي المشروع"));
+  g.appendChild(el("div","g-val",fmt(grandDisp)+" <small>ج.م</small>"));
+  g.appendChild(el("div","g-sub",fmt(d.grand/(d.A||1))+" ج.م للمتر المسطح · "+fmt(d.A,0)+" m2"));
+  box.appendChild(g);
+}
+
+function mrow(name,qty,cost,sub){
+  var r=el("div","mrow");
+  var nm=el("div","m-main");
+  nm.appendChild(el("span","m-name",name));
+  if(sub)nm.appendChild(el("span","m-sub",sub));
+  r.appendChild(nm);
+  r.appendChild(el("span","m-qty",qty));
+  r.appendChild(el("span","m-cost",cost));
+  return r;
+}
+var ORD=["","الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر","الثالث عشر","الرابع عشر","الخامس عشر"];
+function floorName(i){return (i===0)?"الدور الأرضي":"الدور "+(ORD[i]||(i+1));}
+function bagsPerTon(){var v=cv("bagsPerTon");return v>0?v:20;}
+
+function renderMaterials(d){
+  var box=document.getElementById("sc-materials");
+  clearNode(box);
+  var p=d.proj, pc=d.proj.cost;
+
+  var c=mkCard("","مواد المشروع","");
+  c.appendChild(mrow("أسمنت",u(fmt(p.cemConc,2)+" طن"),fmt(p.cemConc*price("cement")),u(fmtBags(p.cemConc*bagsPerTon())+" شيكارة")));
+  c.appendChild(mrow("رمل",u(fmt(p.sandConc,1)+" m3"),fmt(p.sandConc*price("sand"))));
+  c.appendChild(mrow("سن",u(fmt(p.grav,1)+" m3"),fmt(pc.grav)));
+  c.appendChild(mrow("حديد تسليح",fmt(p.steel,2)+" طن",fmt(pc.steel)));
+  c.appendChild(mrow("طوب",fmt(p.bricks)+" طوبة",fmt(pc.bricks)));
+  c.appendChild(mrow("مصنعية الطوب",fmt(p.bricks)+" طوبة",fmt(pc.labMas)));
+  c.appendChild(mrow("أسمنت مونة المباني",u(fmt(p.cemMort,2)+" طن"),fmt(p.cemMort*price("cement")),u(fmtBags(p.cemMort*bagsPerTon())+" شيكارة")));
+  c.appendChild(mrow("رمل مونة المباني",u(fmt(p.sandMort,1)+" m3"),fmt(p.sandMort*price("sand"))));
+  box.appendChild(c);
+
+  var c2=mkCard("","المصنعية","");
+  c2.appendChild(mrow("خرسانة (تأسيس + أعمدة + أسقف)",fmt(p.labConc/1000,0)+" ألف",fmt(pc.labConc)));
+  box.appendChild(c2);
+
+  var concTotal=p.cemConc*price("cement")+p.sandConc*price("sand")+pc.grav+pc.steel+pc.labConc;
+  var masTotal=pc.bricks+pc.labMas+p.cemMort*price("cement")+p.sandMort*price("sand");
+  var sTot=mkCard("","الإجماليات","");
+  sTot.appendChild(mrow("إجمالي خرسانات المبني","",fmt(concTotal)+" ج.م"));
+  sTot.appendChild(mrow("إجمالي مباني الطوب","",fmt(masTotal)+" ج.م"));
+  box.appendChild(sTot);
+
+  var g=el("section","card grand");
+  g.appendChild(el("div","g-label","مواد + مصنعية"));
+  g.appendChild(el("div","g-val",fmt(pc.cem+pc.sand+pc.grav+pc.steel+pc.bricks+pc.labConc+pc.labMas)+" <small>ج.م</small>"));
+  box.appendChild(g);
+}
+
+function fieldRow(id,label,hint,value,unit){
+  var f=el("label","f");
+  var l=el("span","f-l",label+(unit?" <bdi dir='ltr' style='display:inline;white-space:nowrap;color:#8a949c;font-size:11px'>"+unit+"</bdi>":""));
+  if(hint)l.appendChild(el("small","",hint));
+  f.appendChild(l);
+  var inp=document.createElement("input");
+  inp.type="number"; inp.step="any"; inp.inputMode="decimal"; inp.id=id;
+  inp.value=(value===undefined||value===null)?"":value;
+  inp.addEventListener("input",function(){save();update();});
+  inp.addEventListener("change",function(){save();update();});
+  f.appendChild(inp);
+  return f;
+}
+
+function bindPrice(row,pr){
+  var inp=row.querySelector?row.querySelector("input"):null;
+  if(!inp)return;
+  var set=function(){pr.price=parseFloat(inp.value);if(!isFinite(pr.price))pr.price=0;save();update();};
+  inp.addEventListener("input",set);
+  inp.addEventListener("change",set);
+}
+
+var FLAT_ONLY=["flatT","flatSteelKg"];
+var SOLID_ONLY=["solidT","solidSteelKg","beamPct"];
+function syncModeRows(){
+  var flat=(state.slab==="flat");
+  function vis(id,show){var e=document.getElementById("c_"+id);if(e&&e.parentNode)e.parentNode.style.display=show?"":"none";}
+  for(var i=0;i<FLAT_ONLY.length;i++)vis(FLAT_ONLY[i],flat);
+  for(var i=0;i<SOLID_ONLY.length;i++)vis(SOLID_ONLY[i],!flat);
+  var n=document.getElementById("slabNote");
+  if(n)n.textContent="";
+}
+
+/* ---------- شيتات بيانات المشروع: كل بند في شيت لوحده ---------- */
+state.sheet=state.sheet||"proj";
+
+function selectRow(item){
+  var f=el("label","f");
+  f.appendChild(el("span","f-l",item.label));
+  var s=document.createElement("select");
+  s.id="c_"+item.id;
+  for(var i=0;i<item.opts.length;i++){
+    var o=document.createElement("option");
+    o.value=item.opts[i].v; o.textContent=item.opts[i].t; s.appendChild(o);
+  }
+  s.value=item.val;
+  s.style.cssText="flex:0 0 auto;width:150px;padding:10px 8px;font:inherit;font-size:13px;font-weight:700;border:1px solid #e6e2da;border-radius:10px;background:#f7f5f1";
+  s.addEventListener("change",function(){save();update();});
+  f.appendChild(s);
+  if(item.src)f.appendChild(el("small","",item.src));
+  return f;
+}
+
+function sheetExists(id){
+  for(var i=0;i<SHEETS.length;i++){if(SHEETS[i].id===id)return true;}
+  return false;
+}
+
+function openProject(nm){
+  if(nm===DB.active)return;
+  if(!DB.switchTo(nm))return;
+  renderInputs();fillInputs();update();
+  var m=document.getElementById("projMsg");
+  if(m)m.textContent="اتفتح مشروع «"+DB.active+"».";
+}
+
+function createProjectFromInput(){
+  var inp=document.getElementById("newProjectName");
+  var nm=inp?inp.value:"";
+  var r=DB.createProject(nm);
+  if(!r.ok){
+    var m0=document.getElementById("projMsg");
+    if(m0)m0.textContent=r.msg;
+    return;
+  }
+  renderInputs();fillInputs();update();save();
+  var m=document.getElementById("projMsg");
+  if(m)m.textContent=r.msg;
+}
+
+function sheetProjects(box){
+  var c=mkCard("","المشاريع","");
+  var names=DB.list();
+  for(var i=0;i<names.length;i++){
+    var nm=names[i];
+    var row=el("div","prow"+(nm===DB.active?" is-on":""));
+    row.appendChild(el("span","pname",nm));
+    row.appendChild(el("span","pbadge",(nm===DB.active)?"مفتوح":"افتح"));
+    row.setAttribute("data-proj",nm);
+    row.addEventListener("click",(function(x){return function(){openProject(x);};})(nm));
+    c.appendChild(row);
+  }
+  var np=el("div","newproj");
+  var inp=document.createElement("input");
+  inp.type="text";inp.id="newProjectName";inp.placeholder="اسم المشروع الجديد";
+  inp.setAttribute("autocomplete","off");
+  var btn=document.createElement("button");
+  btn.type="button";btn.className="btn-new";btn.textContent="مشروع جديد";
+  btn.addEventListener("click",createProjectFromInput);
+  np.appendChild(inp);np.appendChild(btn);
+  c.appendChild(np);
+  var msg=el("div","hint","");msg.id="projMsg";
+  c.appendChild(msg);
+  box.appendChild(c);
+}
+
+function sheetProject(box){
+  var c0=mkCard("","المشروع","");
+  c0.appendChild(fieldRow("plotArea","مساحة القطعة","",500,"m2"));
+  c0.appendChild(fieldRow("buildRatio","نسبة البناء","",100,"%"));
+  c0.appendChild(fieldRow("floors","عدد الأدوار","",6,"دور"));
+  c0.appendChild(fieldRow("plotL","طول القطعة","","","م"));
+  c0.appendChild(fieldRow("plotW","عرض القطعة","","","م"));
+
+  var fac=el("label","f");
+  fac.appendChild(el("span","f-l","عدد الواجهات المكشوفة"));
+  var sel=document.createElement("select");
+  sel.id="facades";
+  var opts=[["4","4 واجهات"],["3","3 واجهات"],["2","واجهتين"],["1","واجهة واحدة"]];
+  for(var i=0;i<opts.length;i++){
+    var o=document.createElement("option"); o.value=opts[i][0]; o.textContent=opts[i][1]; sel.appendChild(o);
+  }
+  sel.value="4";
+  sel.style.cssText="flex:0 0 auto;width:120px;padding:10px 8px;font:inherit;font-size:14px;font-weight:700;border:1px solid #e6e2da;border-radius:10px;background:#f7f5f1";
+  sel.addEventListener("change",function(){save();update();});
+  fac.appendChild(sel);
+  c0.appendChild(fac);
+
+  var seg=el("div","seg");
+  var b1=document.createElement("button"); b1.type="button"; b1.setAttribute("data-slab","flat"); b1.textContent="بلاطة مسطحة 20 سم";
+  var b2=document.createElement("button"); b2.type="button"; b2.setAttribute("data-slab","solid"); b2.textContent="بلاطة عادية 15 سم";
+  b1.addEventListener("click",function(){state.slab="flat";save();update();});
+  b2.addEventListener("click",function(){state.slab="solid";save();update();});
+  seg.appendChild(b1); seg.appendChild(b2);
+  c0.appendChild(seg);
+  var sn=el("div","hint","");
+  sn.id="slabNote";
+  c0.appendChild(sn);
+  box.appendChild(c0);
+
+  var sb=el("div","");
+  sb.id="savedBox";
+  box.appendChild(sb);
+  sheetProjects(box);
+}
+
+function sheetCoefs(box,sheetId){
+  for(var g=0;g<COEFS.length;g++){
+    var grp=COEFS[g];
+    if(grp.sheet!==sheetId)continue;
+    var card=mkCard("",grp.group,"");
+    for(var k=0;k<grp.items.length;k++){
+      var it=grp.items[k];
+      if(it.type==="select"){card.appendChild(selectRow(it));continue;}
+      card.appendChild(fieldRow("c_"+it.id,it.label,it.src,it.val,it.unit));
+    }
+    box.appendChild(card);
+  }
+}
+
+function sheetPrices(box){
+  var c1=mkCard("","الأسعار","");
+  for(var pi=0;pi<PRICES.length;pi++){
+    var row=fieldRow("pr_"+PRICES[pi].id,PRICES[pi].name,PRICES[pi].src,PRICES[pi].price,"ج / "+PRICES[pi].unit);
+    bindPrice(row,PRICES[pi]);
+    c1.appendChild(row);
+  }
+  box.appendChild(c1);
+}
+
+function sheetFields(box,sh){
+  var card=mkCard("",sh.name+" — أرقامه","");
+  for(var i=0;i<sh.fields.length;i++){
+    var it=sh.fields[i];
+    if(it.type==="select"){card.appendChild(selectRow(it));continue;}
+    card.appendChild(fieldRow("c_"+it.id,it.label,it.src,it.val,it.unit));
+  }
+  box.appendChild(card);
+}
+
+function sheetPending(box,sh){
+  var c=mkCard("",sh.name,"");
+  var wrap=el("div","pending");
+  wrap.appendChild(el("div","p-state",sh.status||"لسه"));
+  wrap.appendChild(el("div","p-note",sh.note||""));
+  c.appendChild(wrap);
+  box.appendChild(c);
+}
+
+function buildSheet(sh){
+  var d=el("div","sheet");
+  d.id="sheet-"+sh.id;
+  
+  if(sh.kind==="project")sheetProject(d);
+  else if(sh.kind==="coefs")sheetCoefs(d,sh.id);
+  else if(sh.kind==="prices")sheetPrices(d);
+  if(sh.fields&&sh.fields.length)sheetFields(d,sh);
+  if(sh.kind==="pending"&&(!sh.fields||!sh.fields.length))sheetPending(d,sh);
+  return d;
+}
+
+function showSheet(id){
+  state.sheet=id;
+  for(var i=0;i<SHEETS.length;i++){
+    var d=document.getElementById("sheet-"+SHEETS[i].id);
+    if(d)d.style.display=(SHEETS[i].id===id)?"":"none";
+  }
+  var chips=document.querySelectorAll(".chip");
+  each(chips,function(c){
+    var on=(c.getAttribute("data-sheet")===id);
+    c.className=on?"chip is-on":"chip";
+  });
+  var sc=document.querySelector(".screens");
+  if(sc)sc.scrollTop=0;
+}
+
+function renderInputs(){
+  var box=document.getElementById("sc-inputs");
+  clearNode(box);
+  var chips=el("div","chips");
+  for(var i=0;i<SHEETS.length;i++){
+    var sh=SHEETS[i];
+    var b=el("button","chip"+(state.sheet===sh.id?" is-on":""));
+    b.type="button";
+    b.setAttribute("data-sheet",sh.id);
+    b.appendChild(el("span","chip-t",sh.name));
+    if(sh.kind==="pending")b.appendChild(el("span","chip-b",sh.status||"لسه"));
+    b.addEventListener("click",(function(sid){return function(){showSheet(sid);save();};})(sh.id));
+    chips.appendChild(b);
+  }
+  box.appendChild(chips);
+  for(var j=0;j<SHEETS.length;j++)box.appendChild(buildSheet(SHEETS[j]));
+  showSheet(state.sheet);
+}
+
+function fillInputs(){
+  var cur=DB.current()||{};
+  var si=(cur.inputs&&Object.keys(cur.inputs).length)?cur.inputs:(DB.pending||{});
+  var keys=Object.keys(si);
+  for(var i=0;i<keys.length;i++){
+    var e=document.getElementById(keys[i]);
+    if(e)e.value=si[keys[i]];
+  }
+}
+
+function renderTop(d){
+  document.getElementById("topGrand").textContent=fmt(d.grand);
+  document.getElementById("barSub").textContent=d.nF+" أدوار · "+(state.slab==="flat"?"بلاطة مسطحة":"بلاطة عادية")+" · "+fmt(d.A,0)+" m2";
+}
+
+function renderSlabSeg(){
+  var btns=document.querySelectorAll("#sc-inputs .seg button");
+  each(btns,function(b){
+    var on=(b.getAttribute("data-slab")===state.slab);
+    b.className=on?"is-on":"";
+  });
+}
+
+
+/* ---------- قسم صغير جوه بيانات المشروع: الداتا المحفوظة ---------- */
+function drow(name,val,note){
+  var r=el("div","drow");
+  var m=el("div","d-main");
+  m.appendChild(el("span","d-name",name));
+  if(note)m.appendChild(el("span","d-note",note));
+  r.appendChild(m);
+  r.appendChild(el("span","d-val",val));
+  return r;
+}
+function renderSaved(){
+  var box=document.getElementById("savedBox");
+  if(!box)return;
+  clearNode(box);
+  if(!DB.storage)box.appendChild(el("div","store-warn",DB.storageMsg));
+  var c=mkCard("","البيانات المحفوظة","");
+  c.appendChild(drow("المشروع",DB.active,""));
+  c.appendChild(drow("آخر حفظ",DB.savedAt||"—",""));
+  c.appendChild(drow("الحفظ على الجهاز",DB.storage?"شغال":"موقوف",""));
+  box.appendChild(c);
+}
+
+function showTab(name){
+  state.tab=name;
+  var ids=["sc-results","sc-materials","sc-inputs"];
+  for(var i=0;i<ids.length;i++){
+    var s=document.getElementById(ids[i]);
+    if(ids[i]==="sc-"+name){s.removeAttribute("hidden");}else{s.setAttribute("hidden","hidden");}
+  }
+  var tabs=document.querySelectorAll(".tab");
+  each(tabs,function(t){
+    t.className=(t.getAttribute("data-tab")===name)?"tab is-on":"tab";
+  });
+  var scr=document.querySelector(".screens");
+  if(scr)scr.scrollTop=0;
+}
+
+function update(){
+  var d;
+  try{d=calc();}catch(e){showErr("الحساب",e);return;}
+  safeRun("شريط العنوان",function(){renderTop(d);});
+  safeRun("النتائج",function(){renderResults(d);});
+  safeRun("المواد",function(){renderMaterials(d);});
+  safeRun("أزرار البلاطة",function(){renderSlabSeg();});
+  safeRun("البيانات المحفوظة",function(){renderSaved();});
+  safeRun("معاملات البلاطة",function(){syncModeRows();});
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+  safeRun("طبقة البيانات",function(){DB.init();});
+  safeRun("الشيت المفتوح",function(){if(!sheetExists(state.sheet))state.sheet="proj";});
+  safeRun("شاشة الأرقام",function(){renderInputs();});
+  safeRun("استرجاع المدخلات",function(){fillInputs();});
+  safeRun("حفظ أول مرة",function(){if(DB.storage)save();});
+  update();
+  safeRun("أزرار التبويب",function(){
+    var tabs=document.querySelectorAll(".tab");
+    each(tabs,function(t){
+      t.addEventListener("click",function(){showTab(t.getAttribute("data-tab"));});
+    });
+  });
+  safeRun("استرجاع التبويب",function(){showTab("results");});
+});
+
+</script>
+<script>
+(function(){
+  try{
+    if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost" || location.hostname==="127.0.0.1")){
+      window.addEventListener("load",function(){
+        try{navigator.serviceWorker.register("sw.js").then(function(){},function(){});}catch(e){}
+      });
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
