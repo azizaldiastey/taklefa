@@ -349,7 +349,7 @@ function stamp(){
 }
 var DB=(function(){
   var KEY="azizBuildCostV16";
-  var BASE=["plotArea","buildRatio","floors","plotL","plotW","facades"];
+  var BASE=["plotArea","buildRatio","floors","plotL","plotW","facades","facadeLen"];
   var api={key:KEY,version:16,active:"",projects:{},storage:true,storageMsg:"",savedAt:"",pending:{}};
   function elById(id){return document.getElementById(id);}
   function coefIds(){
@@ -566,6 +566,9 @@ function calc(){
   /* كل واجهة مكشوفة بتتضرب في البروز لوحدها */
   var facLens=(nFac===1)?[bL]:(nFac===2)?[bw,bL]:(nFac===3)?[bw,bw,bL]:[bw,bL,bw,bL];
   var ovLen=0;for(var fi=0;fi<facLens.length;fi++)ovLen+=facLens[fi];
+  /* طول الواجهة: من خانته لو مكتوب، وإلا بيتحسب من أبعاد القطعة زي الأول */
+  var facadeLen=num("facadeLen");
+  if(facadeLen>0)ovLen=facadeLen*nFac;
   var ovArea=ov*ovLen;
   var F1=F0+ovArea;
   var perim=2*(bw+bL);
@@ -801,6 +804,9 @@ function calcBearing(){
   var nFac=Math.min(4,Math.max(1,Math.round(num("facades")||4)));
   var facLens=(nFac===1)?[bL]:(nFac===2)?[bw,bL]:(nFac===3)?[bw,bw,bL]:[bw,bL,bw,bL];
   var ovLen=0;for(var fi=0;fi<facLens.length;fi++)ovLen+=facLens[fi];
+  /* طول الواجهة: من خانته لو مكتوب، وإلا بيتحسب من أبعاد القطعة زي الأول */
+  var facadeLen=num("facadeLen");
+  if(facadeLen>0)ovLen=facadeLen*nFac;
   var ovArea=ov*ovLen;
   var F1=F0+ovArea;
   var perim=2*(bw+bL);
@@ -1232,6 +1238,8 @@ function sheetProject(box){
   sel.addEventListener("change",function(){save();update();});
   fac.appendChild(sel);
   c0.appendChild(fac);
+
+  c0.appendChild(fieldRow("facadeLen","طول الواجهة","طول الواجهة اللي عليها البروز. فاضي = بيتحسب من أبعاد القطعة زي الأول. لو مكتوب: مساحة البروز = البروز × طول الواجهة × عدد الواجهات.","","م"));
 
   var trow=el("div","newproj");
   var tb=document.createElement("button");
