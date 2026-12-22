@@ -282,8 +282,7 @@ var COEFS=[
   {id:"brickW",label:"عرض الطوبة",val:0.10,unit:"م",mine:true,src:""},
   {id:"brickH",label:"ارتفاع الطوبة",val:0.05,unit:"م",mine:true,src:""},
   {id:"joint",label:"سُمك المونة",val:0.01,unit:"م",mine:true,src:""},
-  {id:"layFace",label:"الوش اللي بترصف عليه",type:"select",val:"W",mine:false,src:"",opts:[{v:"L",t:"حائط 20 سم (وش 10×5)"},{v:"W",t:"حائط 10 سم (وش 20×5)"},{v:"H",t:"حائط 5 سم (وش 20×10)"}]}
- ]},
+  ]},
  {group:"أعمال التأسيس",sheet:"conc",items:[
   {id:"foundPct",type:"frame",label:"نسبة خرسانة أعمال التأسيس",val:80,unit:"% من مساحة الدور الأرضي",mine:true,src:""},
   {id:"foundThk",type:"frame",label:"سُمك خرسانة أعمال التأسيس",val:0.70,unit:"م",mine:true,src:""},
@@ -539,6 +538,16 @@ function brickFaces(){
   };
 }
 
+/* الوش بيتحدد من سُمك الحوائط: المقاس اللي بيعدي في الحائط هو السُمك نفسه */
+function faceForThk(wt,faces){
+  var keys=["L","W","H"],best="W",bd=Infinity,i;
+  for(i=0;i<keys.length;i++){
+    var v=faces[keys[i]].thk,d=Math.abs(v-wt);
+    if(d<bd){bd=d;best=keys[i];}
+  }
+  return {key:best,exact:(bd<=0.0011),delta:bd};
+}
+
 /* ===== الحساب: مرحلة مرحلة، وكل مرحلة دور دور ===== */
 function mixFor(V){
   var per=cv("bagsPerTon")>0?cv("bagsPerTon"):20;
@@ -629,7 +638,9 @@ function calc(){
   /* ---------- المرحلة 4: المباني دور دور ---------- */
   var wr=cv("wallRatio")/100, wt=cv("wallThk")>0?cv("wallThk"):0.10;
   var masH=cv("masWallH");
-  var faces=brickFaces(), faceKey=cvs("layFace")||"W", face=faces[faceKey]||faces.W;
+  var faces=brickFaces();
+  var pick=(wt>0)?faceForThk(wt,faces):{key:"W",exact:false};
+  var faceKey=pick.key, face=faces[faceKey];
   var mas=floors.map(function(f){
     var hh=(masH>0)?masH:f.h;
     var faceArea=(wr*f.area/wt)*hh;
@@ -1279,6 +1290,9 @@ function sheetCoefs(box,sheetId){
       if(it.type==="select"){card.appendChild(selectRow(it));shown++;continue;}
       var lbl=(state.type==="bearing"&&it.labelBearing)?it.labelBearing:it.label;
       card.appendChild(fieldRow("c_"+it.id,lbl,it.src,it.val,it.unit));shown++;
+      if(it.id==="wallThk"&&state.type==="frame"){
+        var fline=el("div","hint",""); fline.id="faceLine"; card.appendChild(fline);
+      }
     }
     if(shown)box.appendChild(card);
   }
@@ -1376,6 +1390,17 @@ function renderTop(d){
   document.getElementById("barSub").textContent=d.nF+" أدوار · "+mode+" · "+fmt(d.A,0)+" m2";
 }
 
+function renderFaceLine(){
+  var e=document.getElementById("faceLine");
+  if(!e)return;
+  var wt=cv("wallThk");
+  if(!(wt>0)){e.textContent="اكتب سُمك الحوائط عشان الوش يتحسب.";return;}
+  var faces=brickFaces(),p=faceForThk(wt,faces),f=faces[p.key];
+  var t="الوش بيتحدد من السُمك: "+f.faceLabel+" سم — "+fmt(f.perM2,1)+" طوبة/m2";
+  if(!p.exact)t+=" · "+fmt(wt,2)+" م مش مطابق لمقاس طوبة، فبيتحسب على أقرب مقاس ("+f.faceLabel+" سم)";
+  e.textContent=t;
+}
+
 function renderSlabSeg(){
   var btns=document.querySelectorAll("#sc-inputs .seg button[data-slab]");
   each(btns,function(b){
@@ -1429,6 +1454,7 @@ function update(){
   safeRun("النتائج",function(){renderResults(d);});
   safeRun("المواد",function(){renderMaterials(d);});
   safeRun("أزرار البلاطة",function(){renderSlabSeg();});
+  safeRun("وش المباني",function(){renderFaceLine();});
   safeRun("نوع المبني",function(){renderTypeRows();});
   safeRun("البيانات المحفوظة",function(){renderSaved();});
   safeRun("معاملات البلاطة",function(){syncModeRows();});
