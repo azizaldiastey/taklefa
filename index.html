@@ -547,10 +547,10 @@ function faceForThk(wt,faces){
   return {key:best,exact:(bd<=0.0011),delta:bd};
 }
 
-/* ارتفاع المباني ستاندرد = ارتفاع الدور ناقص منطقة الخرسانة: 20 سم للبلاطة المسطحة، أو 15+50=65 سم للعادية */
+/* ارتفاع الدور المدخل هو الصافي: مفيش خصم في الفلات سلاب، وفي السوليد بنشيل 60 سم الكمر بس */
 function masDropFor(){
-  if(state.slab==="solid")return cv("solidT")+0.50;
-  return cv("flatT");
+  if(state.slab==="solid")return 0.60;
+  return 0;
 }
 
 /* ===== الحساب: مرحلة مرحلة، وكل مرحلة دور دور ===== */
