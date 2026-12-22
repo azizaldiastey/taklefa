@@ -277,7 +277,6 @@ var COEFS=[
  {group:"المباني",sheet:"mas",items:[
   {id:"wallRatio",type:"frame",label:"نسبة الحوائط في المسقط",val:12,unit:"% من مساحة الدور",mine:true,src:""},
   {id:"wallThk",type:"frame",label:"سُمك الحوائط",val:0.10,unit:"م",mine:true,src:""},
-  {id:"masWallH",type:"frame",label:"ارتفاع المباني",val:"",unit:"م",opt:true,mine:false,src:""},
   {id:"brickL",label:"طول الطوبة",val:0.20,unit:"م",mine:true,src:""},
   {id:"brickW",label:"عرض الطوبة",val:0.10,unit:"م",mine:true,src:""},
   {id:"brickH",label:"ارتفاع الطوبة",val:0.05,unit:"م",mine:true,src:""},
@@ -548,6 +547,12 @@ function faceForThk(wt,faces){
   return {key:best,exact:(bd<=0.0011),delta:bd};
 }
 
+/* ارتفاع المباني ستاندرد = ارتفاع الدور ناقص منطقة الخرسانة: 20 سم للبلاطة المسطحة، أو 15+50=65 سم للعادية */
+function masDropFor(){
+  if(state.slab==="solid")return cv("solidT")+0.50;
+  return cv("flatT");
+}
+
 /* ===== الحساب: مرحلة مرحلة، وكل مرحلة دور دور ===== */
 function mixFor(V){
   var per=cv("bagsPerTon")>0?cv("bagsPerTon"):20;
@@ -637,12 +642,12 @@ function calc(){
 
   /* ---------- المرحلة 4: المباني دور دور ---------- */
   var wr=cv("wallRatio")/100, wt=cv("wallThk")>0?cv("wallThk"):0.10;
-  var masH=cv("masWallH");
+  var masDrop=masDropFor();
   var faces=brickFaces();
   var pick=(wt>0)?faceForThk(wt,faces):{key:"W",exact:false};
   var faceKey=pick.key, face=faces[faceKey];
   var mas=floors.map(function(f){
-    var hh=(masH>0)?masH:f.h;
+    var hh=Math.max(0,f.h-masDrop);
     var faceArea=(wr*f.area/wt)*hh;
     var bricks=faceArea*face.perM2;
     var mm3=(cv("mortarM2PerM3")>0)?faceArea/cv("mortarM2PerM3"):0;
@@ -684,7 +689,7 @@ function calc(){
 
   return {P:P,r:r,nF:nF,F0:F0,F1:F1,perim:perim,A:A,effH:effH,t:t,floors:floors,
     bur:bur,cols:cols,slabs:slabs,mas:mas,st2:st2,st3:st3,st4:st4,
-    face:face,faceKey:faceKey,faces:faces,wallRatio:wr,wallThk:wt,masH:masH,
+    face:face,faceKey:faceKey,faces:faces,wallRatio:wr,wallThk:wt,masDrop:masDrop,
     nFac:nFac,bw:bw,bL:bL,ov:ov,ovLen:ovLen,facLens:facLens,ovArea:ovArea,
     nCol:nCol,sumH:sumH,colSteelTotal:colSteelTotal,colSec:colSec,kgM3:kgM3,
     Vconc:bur.V+st2.V+st3.V,steelT:bur.steel+st2.steel+st3.steel,
@@ -1047,7 +1052,7 @@ function renderResults(d){
   var c4=mkCard("4","المباني",fmt(stageDisp[3]));
   for(var k=0;k<d.mas.length;k++){
     var m=d.mas[k];
-    var detm=[["وش",fmt(m.face)+" m2"],["طوب",fmt(m.bricks)],["مونة",fmt(m.mortar,1)+" m3"],
+    var detm=[["ارتفاع المباني",fmt(m.hh,2)+" م"],["وش",fmt(m.face)+" m2"],["طوب",fmt(m.bricks)],["مونة",fmt(m.mortar,1)+" m3"],
       ["رمل المونة",fmt(m.mSand,1)+" m3"],["أسمنت المونة",fmt(m.mCem,2)+" طن"],["مصنعية",fmt(m.lab)]];
     c4.appendChild(mkRow("mas"+k,m.name,u(fmt(m.face),"m2")+" · "+u(fmt(m.bricks))+" طوبة",fmt(masDisp[k]),detm));
   }
@@ -1292,6 +1297,7 @@ function sheetCoefs(box,sheetId){
       card.appendChild(fieldRow("c_"+it.id,lbl,it.src,it.val,it.unit));shown++;
       if(it.id==="wallThk"&&state.type==="frame"){
         var fline=el("div","hint",""); fline.id="faceLine"; card.appendChild(fline);
+        var hline=el("div","hint",""); hline.id="masHLine"; card.appendChild(hline);
       }
     }
     if(shown)box.appendChild(card);
@@ -1390,6 +1396,20 @@ function renderTop(d){
   document.getElementById("barSub").textContent=d.nF+" أدوار · "+mode+" · "+fmt(d.A,0)+" m2";
 }
 
+function renderMasHLine(){
+  var e=document.getElementById("masHLine");
+  if(!e)return;
+  var drop=masDropFor(),nF=Math.max(1,Math.round(num("floors"))),parts=[],i;
+  for(i=0;i<nF;i++){
+    var h=(i===0)?cv("hGF"):cv("hUp");
+    parts.push(floorName(i).replace("الدور ","")+" "+fmt(Math.max(0,h-drop),2));
+  }
+  var rule=(state.slab==="solid")
+    ?("ارتفاع الدور − "+fmt(drop,2)+" م ("+fmt(cv("solidT"),2)+" بلاطة + 0.50 كمر)")
+    :("ارتفاع الدور − "+fmt(drop,2)+" م (سُمك البلاطة)");
+  e.textContent="ارتفاع المباني = "+rule+" · "+parts.join(" · ")+" م";
+}
+
 function renderFaceLine(){
   var e=document.getElementById("faceLine");
   if(!e)return;
@@ -1455,6 +1475,7 @@ function update(){
   safeRun("المواد",function(){renderMaterials(d);});
   safeRun("أزرار البلاطة",function(){renderSlabSeg();});
   safeRun("وش المباني",function(){renderFaceLine();});
+  safeRun("ارتفاع المباني",function(){renderMasHLine();});
   safeRun("نوع المبني",function(){renderTypeRows();});
   safeRun("البيانات المحفوظة",function(){renderSaved();});
   safeRun("معاملات البلاطة",function(){syncModeRows();});
