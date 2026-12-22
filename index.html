@@ -1107,11 +1107,6 @@ function renderMaterials(d){
   box.appendChild(c2);
 
   /* مفيش إجماليات هنا — الإجماليات وإجمالي المشروع في تبويب «التكلفة» بس */
-  var cnote=el("section","card");
-  var cn=el("div","hint","الإجماليات وإجمالي المشروع في تبويب «التكلفة».");
-  cn.style.padding="12px 14px";
-  cnote.appendChild(cn);
-  box.appendChild(cnote);
 }
 
 function fieldRow(id,label,hint,value,unit){
@@ -1295,10 +1290,6 @@ function sheetCoefs(box,sheetId){
       if(it.type==="select"){card.appendChild(selectRow(it));shown++;continue;}
       var lbl=(state.type==="bearing"&&it.labelBearing)?it.labelBearing:it.label;
       card.appendChild(fieldRow("c_"+it.id,lbl,it.src,it.val,it.unit));shown++;
-      if(it.id==="wallThk"&&state.type==="frame"){
-        var fline=el("div","hint",""); fline.id="faceLine"; card.appendChild(fline);
-        var hline=el("div","hint",""); hline.id="masHLine"; card.appendChild(hline);
-      }
     }
     if(shown)box.appendChild(card);
   }
@@ -1396,31 +1387,6 @@ function renderTop(d){
   document.getElementById("barSub").textContent=d.nF+" أدوار · "+mode+" · "+fmt(d.A,0)+" m2";
 }
 
-function renderMasHLine(){
-  var e=document.getElementById("masHLine");
-  if(!e)return;
-  var drop=masDropFor(),nF=Math.max(1,Math.round(num("floors"))),parts=[],i;
-  for(i=0;i<nF;i++){
-    var h=(i===0)?cv("hGF"):cv("hUp");
-    parts.push(floorName(i).replace("الدور ","")+" "+fmt(Math.max(0,h-drop),2));
-  }
-  var rule=(state.slab==="solid")
-    ?("ارتفاع الدور − "+fmt(drop,2)+" م ("+fmt(cv("solidT"),2)+" بلاطة + 0.50 كمر)")
-    :("ارتفاع الدور − "+fmt(drop,2)+" م (سُمك البلاطة)");
-  e.textContent="ارتفاع المباني = "+rule+" · "+parts.join(" · ")+" م";
-}
-
-function renderFaceLine(){
-  var e=document.getElementById("faceLine");
-  if(!e)return;
-  var wt=cv("wallThk");
-  if(!(wt>0)){e.textContent="اكتب سُمك الحوائط عشان الوش يتحسب.";return;}
-  var faces=brickFaces(),p=faceForThk(wt,faces),f=faces[p.key];
-  var t="الوش بيتحدد من السُمك: "+f.faceLabel+" سم — "+fmt(f.perM2,1)+" طوبة/m2";
-  if(!p.exact)t+=" · "+fmt(wt,2)+" م مش مطابق لمقاس طوبة، فبيتحسب على أقرب مقاس ("+f.faceLabel+" سم)";
-  e.textContent=t;
-}
-
 function renderSlabSeg(){
   var btns=document.querySelectorAll("#sc-inputs .seg button[data-slab]");
   each(btns,function(b){
@@ -1474,8 +1440,6 @@ function update(){
   safeRun("النتائج",function(){renderResults(d);});
   safeRun("المواد",function(){renderMaterials(d);});
   safeRun("أزرار البلاطة",function(){renderSlabSeg();});
-  safeRun("وش المباني",function(){renderFaceLine();});
-  safeRun("ارتفاع المباني",function(){renderMasHLine();});
   safeRun("نوع المبني",function(){renderTypeRows();});
   safeRun("البيانات المحفوظة",function(){renderSaved();});
   safeRun("معاملات البلاطة",function(){syncModeRows();});
