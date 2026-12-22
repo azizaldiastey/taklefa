@@ -24,9 +24,6 @@ body{
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent);color:#fff;padding:14px 16px 12px}
 .bar-title{font-size:13px;opacity:.75;letter-spacing:.2px}
 .bar-sub{font-size:12px;opacity:.85;margin-top:2px}
-.bar-total{display:flex;align-items:baseline;gap:4px}
-.bar-total span:first-child{font-size:22px;font-weight:800;letter-spacing:.3px}
-.bar-total .cur{font-size:11px;opacity:.8}
 
 /* screens */
 .screens{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 16px}
@@ -116,6 +113,8 @@ body{
 .tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 3px;background:none;border:0;font:inherit;font-size:11px;font-weight:600;color:var(--ink2);cursor:pointer;border-radius:11px;line-height:1.15;white-space:nowrap}
 .tab .ico{font-size:15px;line-height:1}
 .tab.is-on{color:var(--accent);background:#eef2f4}
+.pdel{margin-right:6px;padding:7px 10px;font:inherit;font-size:11.5px;font-weight:800;border:1px solid #e0d8cb;background:#f7f5f1;color:#7a1f1f;border-radius:9px;cursor:pointer}
+.pdel.armed{background:#7a1f1f;border-color:#7a1f1f;color:#fff}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -146,6 +145,19 @@ body.locked .app{visibility:hidden!important}
 #gate .g-mark span.b2{height:20px;margin:0 4px}
 #gate .g-mark span.b1{height:13px}
 #gate .g-mark span.b3{height:27px;background:#b8863b}
+#start{position:fixed;inset:0;z-index:9998;background:#12303c;color:#f2f0ec;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;font-family:inherit;direction:rtl}
+#start .s-card{width:100%;max-width:380px}
+#start .s-mark{width:64px;height:64px;margin:0 auto 16px;border-radius:14px;background:#0e2b35;display:flex;align-items:center;justify-content:center}
+#start .s-mark span{display:block;width:9px;background:#e9e4d9;border-radius:2px}
+#start .s-mark span.b2{height:23px;margin:0 5px}
+#start .s-mark span.b1{height:15px}
+#start .s-mark span.b3{height:31px;background:#b8863b}
+#start .s-title{font-size:27px;font-weight:800;color:#fff;text-align:center;margin:0 0 6px;letter-spacing:0}
+#start .s-sub{font-size:14px;color:#a9bcc4;text-align:center;margin:0 0 24px}
+#start .s-btn{display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:20px 16px;border:1px solid #24525f;border-radius:14px;background:#173a47;color:#fff;font:inherit;font-size:19px;font-weight:800;text-align:center;cursor:pointer}
+#start .s-btn small{display:block;margin-top:6px;font-size:12px;font-weight:600;color:#a9bcc4}
+#start .s-btn:active{opacity:.85;border-color:#b8863b}
+#start .s-foot{font-size:12px;color:#7f9aa4;text-align:center;margin-top:8px}
 </style>
 </head>
 <body class="locked">
@@ -189,13 +201,22 @@ body.locked .app{visibility:hidden!important}
   }
 })();
 </script>
+<div id="start" role="dialog" aria-modal="true" aria-label="نوع المنشأ">
+  <div class="s-card">
+    <div class="s-mark"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+    <div class="s-title">حاسبة التكلفة</div>
+    <div class="s-sub">اختار نوع المنشأ</div>
+    <button class="s-btn" type="button" data-pick="frame">مبني هيكلي<small>أعمدة وبلاطات وكمرات</small></button>
+    <button class="s-btn" type="button" data-pick="bearing">حوائط حاملة<small>حوائط طوب وكمر رابط</small></button>
+    <div class="s-foot">الاختيار بيحدد كل الحساب والشاشات اللي بعد كده</div>
+  </div>
+</div>
 <div class="app">
   <header class="bar">
     <div>
       <div class="bar-title">حاسبة التكلفة</div>
       <div class="bar-sub" id="barSub">—</div>
     </div>
-    <div class="bar-total"><span id="topGrand">—</span><span class="cur">ج.م</span></div>
   </header>
   <nav class="tabs">
     <button class="tab" type="button" data-tab="inputs"><span class="ico">✎</span><span>بيانات المشروع</span></button>
@@ -245,22 +266,22 @@ var COEFS=[
  {group:"هندسة المشروع",sheet:"conc",items:[
   {id:"hGF",label:"ارتفاع الدور الأرضي",val:5,unit:"م",mine:true,src:""},
   {id:"hUp",label:"ارتفاع الأدوار المتكررة",val:3,unit:"م",mine:true,src:""},
-  {id:"flatT",label:"سُمك البلاطة المسطحة",val:0.20,unit:"م",mine:true,src:""},
-  {id:"solidT",label:"سُمك البلاطة العادية",val:0.15,unit:"م",mine:true,src:""},
-  {id:"colW",label:"عرض العمود",val:0.30,unit:"م",mine:true,src:""},
-  {id:"colD",label:"عمق العمود",val:0.70,unit:"م",mine:true,src:""},
-  {id:"areaPerCol",label:"مساحة الدور لكل عمود",val:12,unit:"m2/عمود",mine:true,src:""},
+  {id:"flatT",type:"frame",label:"سُمك البلاطة المسطحة",val:0.20,unit:"م",mine:true,src:""},
+  {id:"solidT",type:"frame",label:"سُمك البلاطة العادية",val:0.15,unit:"م",mine:true,src:""},
+  {id:"colW",type:"frame",label:"عرض العمود",val:0.30,unit:"م",mine:true,src:""},
+  {id:"colD",type:"frame",label:"عمق العمود",val:0.70,unit:"م",mine:true,src:""},
+  {id:"areaPerCol",type:"frame",label:"مساحة الدور لكل عمود",val:12,unit:"m2/عمود",mine:true,src:""},
   {id:"overhang",label:"بروز الأدوار العلوية",val:1.20,unit:"م",mine:true,src:""}
  ]},
- {group:"البلاطة والكمرات",sheet:"conc",items:[
+ {group:"البلاطة والكمرات",sheet:"conc",type:"frame",items:[
   {id:"beamPct",label:"حجم الكمرات لكل m2 من مساحة الدور",val:0.12,unit:"m3 / m2",mine:true,src:""},
   {id:"flatSteelKg",label:"حديد البلاطة المسطحة لكل متر مكعب",val:110,unit:"كجم / m3",mine:true,src:""},
   {id:"solidSteelKg",label:"حديد البلاطة العادية لكل متر مكعب",val:60,unit:"كجم / m3",mine:true,src:""}
  ]},
  {group:"المباني",sheet:"mas",items:[
-  {id:"wallRatio",label:"نسبة الحوائط في المسقط",val:12,unit:"% من مساحة الدور",mine:true,src:""},
-  {id:"wallThk",label:"سُمك الحوائط",val:0.10,unit:"م",mine:true,src:""},
-  {id:"masWallH",label:"ارتفاع المباني",val:"",unit:"م",opt:true,mine:false,src:""},
+  {id:"wallRatio",type:"frame",label:"نسبة الحوائط في المسقط",val:12,unit:"% من مساحة الدور",mine:true,src:""},
+  {id:"wallThk",type:"frame",label:"سُمك الحوائط",val:0.10,unit:"م",mine:true,src:""},
+  {id:"masWallH",type:"frame",label:"ارتفاع المباني",val:"",unit:"م",opt:true,mine:false,src:""},
   {id:"brickL",label:"طول الطوبة",val:0.20,unit:"م",mine:true,src:""},
   {id:"brickW",label:"عرض الطوبة",val:0.10,unit:"م",mine:true,src:""},
   {id:"brickH",label:"ارتفاع الطوبة",val:0.05,unit:"م",mine:true,src:""},
@@ -268,11 +289,22 @@ var COEFS=[
   {id:"layFace",label:"الوش اللي بترصف عليه",type:"select",val:"W",mine:false,src:"",opts:[{v:"L",t:"حائط 20 سم (وش 10×5)"},{v:"W",t:"حائط 10 سم (وش 20×5)"},{v:"H",t:"حائط 5 سم (وش 20×10)"}]}
  ]},
  {group:"أعمال التأسيس",sheet:"conc",items:[
-  {id:"foundPct",label:"نسبة خرسانة أعمال التأسيس",val:80,unit:"% من مساحة الدور الأرضي",mine:true,src:""},
-  {id:"foundThk",label:"سُمك خرسانة أعمال التأسيس",val:0.70,unit:"م",mine:true,src:""},
-  {id:"footSteelKg",label:"حديد أعمال التأسيس لكل متر مكعب",val:100,unit:"كجم / m3",mine:true,src:""}
+  {id:"foundPct",type:"frame",label:"نسبة خرسانة أعمال التأسيس",val:80,unit:"% من مساحة الدور الأرضي",mine:true,src:""},
+  {id:"foundThk",type:"frame",label:"سُمك خرسانة أعمال التأسيس",val:0.70,unit:"م",mine:true,src:""},
+  {id:"footSteelKg",type:"frame",label:"حديد أعمال التأسيس لكل متر مكعب",val:100,unit:"كجم / m3",mine:true,src:""}
  ]},
- {group:"الأعمدة",sheet:"conc",items:[
+ {group:"الحوائط الحاملة — أرقامك",sheet:"conc",type:"bearing",items:[
+  {id:"bearWallLen",label:"طول الحوائط لكل m2 من مساحة الدور",val:1.2,unit:"م / m2",mine:true,src:"الطول الكلي لكل حوائط الدور (مش المحيط بس) = مساحة الدور × 1.2 · الـ1.2 مشتقة من نسبتك 12% على سُمك 10 سم (0.12 ÷ 0.10)"},
+  {id:"bearWallThk",label:"سُمك الحوائط الحاملة",val:0.20,unit:"م",mine:true,src:"منك — 20 سم على طوبة"},
+  {id:"bearFootThk",label:"ارتفاع السملة (مباني)",val:0.60,unit:"م",mine:true,src:"منك — ارتفاع السمل 60 سم بكامل طول الحوائط"},
+  {id:"bearFootW",label:"عرض السملة",val:0.60,unit:"م",mine:true,src:"منك — عرض السملة 60 سم"},
+  {id:"bearTieW",label:"عرض كمر الرابط",val:0.20,unit:"م",mine:true,src:"منك — 20 سم فوق السمل الطوب"},
+  {id:"bearTieH",label:"ارتفاع كمر الرابط",val:0.60,unit:"م",mine:true,src:"منك — 60 سم"},
+  {id:"bearTieSteelKg",label:"حديد كمر الرابط لكل متر مكعب",val:60,unit:"كجم / m3",mine:true,src:"منك — نسبة تسليح كمر الرابط 60 كجم لكل متر مكعب"},
+  {id:"bearRoofThk",label:"سُمك السقف (كمر)",val:0.15,unit:"م",mine:true,src:"منك — كمر 15 سم"},
+  {id:"bearRoofSteelKg",label:"حديد السقف لكل متر مكعب",val:60,unit:"كجم / m3",mine:true,src:"مأخوذ من أرقامك — 60 كجم لكل متر مكعب"}
+ ]},
+ {group:"الأعمدة",sheet:"conc",type:"frame",items:[
   {id:"colSteelKg",label:"حديد الأعمدة لكل متر مكعب",val:90,unit:"كجم / m3",mine:true,src:""}
  ]},
  {group:"خلطة الخرسانة",sheet:"conc",items:[
@@ -287,8 +319,8 @@ var COEFS=[
   {id:"mortarBags",label:"شكاير أسمنت لكل m3 مونة",val:5,unit:"شيكارة",mine:true,src:""}
  ]},
  {group:"مصنعية الخرسانة",sheet:"conc",items:[
-  {id:"labSlabCol",label:"مصنعية خرسانة الأسقف والأعمدة",val:1500,unit:"ج / m3",mine:true,src:""},
-  {id:"labFoot",label:"مصنعية خرسانة أعمال التأسيس",val:1000,unit:"ج / m3",mine:true,src:""}
+  {id:"labSlabCol",label:"مصنعية خرسانة الأسقف والأعمدة",labelBearing:"مصنعية خرسانة الأسقف",val:1500,unit:"ج / m3",mine:true,src:""},
+  {id:"labFoot",label:"مصنعية خرسانة أعمال التأسيس",labelBearing:"مصنعية كمر الرابط",val:1000,unit:"ج / m3",mine:true,src:""}
  ]},
  {group:"مصنعية المباني",sheet:"mas",items:[
   {id:"labMasonry",label:"مصنعية المباني",val:1500,unit:"ج / ألف طوبة",mine:true,src:""}
@@ -307,7 +339,7 @@ var SHEETS=[
   note:""}
 ];
 
-var state={slab:"flat"};
+var state={slab:"flat",type:"frame"};
 
 /* ================= طبقة البيانات: كل الأرقام في مكان واحد ================= */
 function stamp(){
@@ -331,7 +363,7 @@ var DB=(function(){
     return a;
   }
   api.blank=function(name){
-    return {name:name||"مشروع عزيز",createdAt:stamp(),updatedAt:stamp(),slab:"flat",inputs:{},prices:{}};
+    return {name:name||"مشروع عزيز",createdAt:stamp(),updatedAt:stamp(),slab:"flat",type:"frame",inputs:{},prices:{}};
   };
   /* الواجهة بتكتب هنا، والحساب بيقرا من هنا */
   api.capture=function(){
@@ -341,6 +373,7 @@ var DB=(function(){
     for(var i=0;i<ids.length;i++){var e=elById(ids[i]);if(e)p.inputs[ids[i]]=e.value;}
     for(var k=0;k<PRICES.length;k++){p.prices[PRICES[k].id]=PRICES[k].price;}
     p.slab=state.slab;
+    p.type=state.type;
     if(state.sheet)p.sheet=state.sheet;
     p.updatedAt=stamp();
     api.savedAt=p.updatedAt;
@@ -359,6 +392,7 @@ var DB=(function(){
       if(typeof v==="number"&&isFinite(v))PRICES[k].price=v;
     }
     if(d.slab)state.slab=d.slab;
+    state.type=d.type||"frame";
     if(d.sheet)state.sheet=d.sheet;
     api.savedAt=d.updatedAt||"";
   };
@@ -447,6 +481,7 @@ var DB=(function(){
     var pk=Object.keys(pr);
     for(var q=0;q<pk.length;q++)np.prices[pk[q]]=pr[pk[q]];
     np.slab=cur.slab||"flat";
+    np.type=cur.type||"frame";
     np.sheet=state.sheet||"proj";
     api.projects[nm]=np;
     api.active=nm;
@@ -456,6 +491,21 @@ var DB=(function(){
   api.switchTo=function(name){
     if(!api.projects[name])return false;
     api.capture();api.active=name;api.apply(api.projects[name]);api.save();return true;
+  };
+  api.deleteProject=function(name){
+    var nm=String(name||"");
+    if(!api.projects[nm])return {ok:false,msg:"المشروع مش موجود."};
+    var names=Object.keys(api.projects);
+    if(names.length<=1)return {ok:false,msg:"لازم يفضل مشروع واحد على الأقل."};
+    var wasActive=(api.active===nm);
+    delete api.projects[nm];
+    if(wasActive){
+      var rest=Object.keys(api.projects);
+      api.active=rest[0];
+      api.apply(api.projects[api.active]);
+    }
+    api.save();
+    return {ok:true,msg:"اتمسح مشروع «"+nm+"».",active:api.active,switched:wasActive};
   };
   return api;
 })();
@@ -503,6 +553,7 @@ function mixFor(V){
 }
 
 function calc(){
+  if(state.type==="bearing")return calcBearing();
   var P=num("plotArea"),r=num("buildRatio")/100,nF=Math.max(1,Math.round(num("floors")));
   var ov=cv("overhang");
   var F0=P*r;
@@ -709,7 +760,221 @@ function fitTo(vals,target){
   return out;
 }
 
+
+/* ===== شاشة البداية: نوع المنشأ ===== */
+function showStart(){
+  var st=document.getElementById("start");
+  if(st)st.style.display="flex";
+  var scr=document.querySelector(".screens"); if(scr)scr.scrollTop=0;
+}
+function pickType(t){
+  state.type=(t==="bearing")?"bearing":"frame";
+  var st=document.getElementById("start");
+  if(st)st.style.display="none";
+  save();
+  renderInputs();fillInputs();
+  showTab("results");
+  update();
+}
+function renderTypeRows(){
+  var bearing=(state.type==="bearing");
+  var sg=document.getElementById("slabSeg"); if(sg)sg.style.display=bearing?"none":"";
+  var sn=document.getElementById("slabNote"); if(sn)sn.style.display=bearing?"none":"";
+  var tn=document.getElementById("typeNote");
+  if(tn){
+    if(!bearing)tn.textContent="";
+    else{
+      var fv=parseInt(num("floors"),10);
+      tn.textContent=(fv>4)?"الحوائط الحاملة بحد أقصى 4 أدوار — الحساب واقف على 4.":"سملات مباني 60×60 سم · كمر رابط 20×60 سم · حوائط 20 سم · السقف كمر 15 سم.";
+    }
+  }
+}
+
+function calcBearing(){
+  var P=num("plotArea"),r=num("buildRatio")/100,nFraw=Math.max(1,Math.round(num("floors")));
+  var nF=Math.min(nFraw,4);
+  var ov=cv("overhang");
+  var F0=P*r;
+  var Lp=num("plotL"),Wp=num("plotW"),bL,bw;
+  if(Lp>0&&Wp>0&&F0>0){var kk=Math.sqrt(F0/(Lp*Wp));bL=Lp*kk;bw=Wp*kk;}
+  else{bL=Math.sqrt(F0);bw=Math.sqrt(F0);}
+  var nFac=Math.min(4,Math.max(1,Math.round(num("facades")||4)));
+  var facLens=(nFac===1)?[bL]:(nFac===2)?[bw,bL]:(nFac===3)?[bw,bw,bL]:[bw,bL,bw,bL];
+  var ovLen=0;for(var fi=0;fi<facLens.length;fi++)ovLen+=facLens[fi];
+  var ovArea=ov*ovLen;
+  var F1=F0+ovArea;
+  var perim=2*(bw+bL);
+
+  var floors=[],A=0,sumAreaHeight=0;
+  for(var i=0;i<nF;i++){
+    var a=(i===0)?F0:F1,h=(i===0)?cv("hGF"):cv("hUp");
+    floors.push({i:i,name:floorName(i),area:a,h:h});
+    A+=a;sumAreaHeight+=a*h;
+  }
+  var effH=(A>0)?(sumAreaHeight/A):0;
+
+  var wlPerM2=cv("bearWallLen"),wThk=cv("bearWallThk"),footW=cv("bearFootW"),footT=cv("bearFootThk");
+  var roofT=cv("bearRoofThk"),kgRoof=cv("bearRoofSteelKg");
+  var tieW=cv("bearTieW"),tieH=cv("bearTieH"),kgTie=cv("bearTieSteelKg");
+  var bl=cv("brickL"),bww=cv("brickW"),bh=cv("brickH"),jt=cv("joint");
+  var brPerM3=(bl>0&&(bww+jt)>0&&(bh+jt)>0)?1/(bl*(bww+jt)*(bh+jt)):0;
+
+  /* المرحلة 1: سمل شريط ممتد من المباني تحت حوائط الدور الأرضي — بكامل الطول */
+  var wl0=floors[0].area*wlPerM2;
+  var Vfoot=wl0*footW*footT;
+  var footBricks=Vfoot*brPerM3;
+  var footFace=wl0*footT;
+  var footMortar=(cv("mortarM2PerM3")>0)?footFace/cv("mortarM2PerM3"):0;
+  var footMSand=footMortar*cv("mortarSand"), footMBags=footMortar*cv("mortarBags");
+  var footMCem=(cv("bagsPerTon")>0)?footMBags/cv("bagsPerTon"):0;
+  var footBrickCost=(footBricks/1000)*price("blocks");
+  var footMat=footBrickCost+footMSand*price("sand")+footMCem*price("cement");
+  var footLab=(footBricks/1000)*cv("labMasonry");
+  var found={name:"سملات مباني تحت الحوائط",V:Vfoot,wl:wl0,w:footW,t:footT,bricks:footBricks,
+    face:footFace,mortar:footMortar,mSand:footMSand,mBags:footMBags,mCem:footMCem,
+    brickCost:footBrickCost,lab:footLab,materials:footMat,total:footMat+footLab};
+
+  /* المرحلة 2: كمر رابط خرساني فوق السمل الطوب — بكامل طول الحوائط */
+  var Vtie=wl0*tieW*tieH;
+  var sTie=Vtie*kgTie/1000;
+  var mixTie=mixFor(Vtie);
+  var tieSteelCost=sTie*price("steel");
+  var tieLab=Vtie*cv("labFoot");
+  var tie={name:"كمر رابط فوق السمل",V:Vtie,wl:wl0,w:tieW,h:tieH,steel:sTie,mix:mixTie,
+    steelCost:tieSteelCost,lab:tieLab,materials:mixTie.cost+tieSteelCost,total:mixTie.cost+tieSteelCost+tieLab};
+
+  /* المرحلة 2: الحوائط الحاملة — بالحجم (m3) والطوب */
+  var walls=floors.map(function(f){
+    var wl=f.area*wlPerM2, V=wl*f.h*wThk, bricks=V*brPerM3;
+    var faceArea=wl*f.h;
+    var mm3=(cv("mortarM2PerM3")>0)?faceArea/cv("mortarM2PerM3"):0;
+    var mSand=mm3*cv("mortarSand"), mBags=mm3*cv("mortarBags");
+    var mCem=(cv("bagsPerTon")>0)?mBags/cv("bagsPerTon"):0;
+    var brickCost=(bricks/1000)*price("blocks");
+    var matCost=brickCost+mSand*price("sand")+mCem*price("cement");
+    var lab=(bricks/1000)*cv("labMasonry");
+    return {name:f.name,area:f.area,h:f.h,wl:wl,thk:wThk,V:V,bricks:bricks,brPerM3:brPerM3,
+      face:faceArea,mortar:mm3,mSand:mSand,mBags:mBags,mCem:mCem,brickCost:brickCost,
+      materials:matCost,lab:lab,total:matCost+lab};
+  });
+
+  /* المرحلة 3: الأسقف — كمر بسُمكه */
+  var roofs=floors.map(function(f){
+    var V=f.area*roofT;
+    var s=V*kgRoof/1000;
+    var m=mixFor(V);
+    var steelCost=s*price("steel");
+    var lab=V*cv("labSlabCol");
+    return {name:f.name,area:f.area,h:f.h,V:V,steel:s,mix:m,steelCost:steelCost,lab:lab,
+      kgM2:(f.area>0)?s*1000/f.area:0,materials:m.cost+steelCost,total:m.cost+steelCost+lab};
+  });
+
+  function sum(list,key){return list.reduce(function(a,b){return a+(b[key]||0);},0);}
+  var st2={V:sum(walls,"V"),bricks:sum(walls,"bricks"),mortar:sum(walls,"mortar"),mSand:sum(walls,"mSand"),
+    mCem:sum(walls,"mCem"),mBags:sum(walls,"mBags"),brickCost:sum(walls,"brickCost"),
+    materials:sum(walls,"materials"),lab:sum(walls,"lab"),total:sum(walls,"total")};
+  var st3={V:sum(roofs,"V"),steel:sum(roofs,"steel"),materials:sum(roofs,"materials"),lab:sum(roofs,"lab"),total:sum(roofs,"total")};
+
+  var grand=found.total+tie.total+st2.total+st3.total;
+
+  var bpt=Math.max(1,cv("bagsPerTon"));
+  var VconcAll=tie.V+st3.V;
+  var cemConc=VconcAll*cv("mixBags")/bpt;
+  var sandConc=VconcAll*cv("mixSand");
+  var gravConc=VconcAll*cv("mixGravel");
+  var proj={
+    cem:cemConc+st2.mCem+found.mCem, cemConc:cemConc, cemMort:st2.mCem+found.mCem,
+    bags:(cemConc+st2.mCem+found.mCem)*bpt,
+    sand:sandConc+st2.mSand+found.mSand, sandConc:sandConc, sandMort:st2.mSand+found.mSand,
+    grav:gravConc, steel:tie.steel+st3.steel, bricks:st2.bricks+found.bricks, mortar:st2.mortar+found.mortar,
+    labConc:tie.lab+st3.lab, labMas:st2.lab+found.lab
+  };
+  proj.cost={
+    cem:proj.cem*price("cement"), sand:proj.sand*price("sand"), grav:proj.grav*price("gravel"),
+    steel:proj.steel*price("steel"), bricks:proj.bricks/1000*price("blocks"),
+    labConc:proj.labConc, labMas:proj.labMas
+  };
+
+  return {type:"bearing",P:P,r:r,nF:nF,nFraw:nFraw,warn4:(nFraw>4),F0:F0,F1:F1,perim:perim,A:A,effH:effH,
+    floors:floors,found:found,tie:tie,walls:walls,roofs:roofs,st2:st2,st3:st3,
+    wlPerM2:wlPerM2,wThk:wThk,footW:footW,footT:footT,roofT:roofT,kgRoof:kgRoof,brPerM3:brPerM3,
+    tieW:tieW,tieH:tieH,kgTie:kgTie,
+    nFac:nFac,bw:bw,bL:bL,ov:ov,ovLen:ovLen,facLens:facLens,ovArea:ovArea,
+    Vconc:VconcAll,steelT:tie.steel+st3.steel,grand:grand,noMortar:grand,proj:proj};
+}
+
+function renderResultsBearing(d){
+  var box=document.getElementById("sc-results");
+  clearNode(box);
+  var grandDisp=Math.round(d.grand);
+  var stageDisp=fitTo([d.found.total,d.tie.total,d.st2.total,d.st3.total],grandDisp);
+  var wallVals=[],roofVals=[],i0;
+  for(i0=0;i0<d.walls.length;i0++)wallVals.push(d.walls[i0].total);
+  for(i0=0;i0<d.roofs.length;i0++)roofVals.push(d.roofs[i0].total);
+  var wallDisp=fitTo(wallVals,stageDisp[2]);
+  var roofDisp=fitTo(roofVals,stageDisp[3]);
+
+  var c1=mkCard("1","التأسيس — سملات مباني تحت الحوائط","");
+  var det1=[["طول الحوائط",fmt(d.found.wl,1)+" م"],["عرض السملة",fmt(d.found.w,2)+" م"],
+            ["ارتفاع السملة",fmt(d.found.t,2)+" م"],["حجم المباني",fmt(d.found.V,1)+" m3"],
+            ["طوب لكل m3",fmt(d.brPerM3,1)+" طوبة"],["طوب السملات",fmt(d.found.bricks)+" طوبة"],
+            ["مونة",fmt(d.found.mortar,1)+" m3"],["رمل المونة",fmt(d.found.mSand,1)+" m3"],
+            ["أسمنت المونة",fmt(d.found.mCem,2)+" طن"],["مصنعية",fmt(d.found.lab)]];
+  c1.appendChild(mkRow("bfoot","سمل شريط ممتد من المباني",u(fmt(d.found.wl,1),"م")+" · "+u(fmt(d.found.V,1),"m3"),fmt(stageDisp[0]),det1));
+  box.appendChild(c1);
+
+  /* المرحلة اللي فيها بند واحد بس: رقمها في الصف، مش مكرر في عنوان الكارت */
+  var ct=mkCard("2","كمر رابط فوق السمل · "+fmt(d.tieW*100,0)+"×"+fmt(d.tieH*100,0)+" سم","");
+  var dett=[["طول الكمر",fmt(d.tie.wl,1)+" م"],["عرض الكمر",fmt(d.tie.w,2)+" م"],
+            ["ارتفاع الكمر",fmt(d.tie.h,2)+" م"],["خرسانة",fmt(d.tie.V,1)+" m3"]]
+    .concat(mixDetail(d.tie.mix))
+    .concat([["حديد لكل m3",fmt(d.kgTie,0)+" كجم"],["حديد",fmt(d.tie.steel,2)+" طن"],["مصنعية",fmt(d.tie.lab)]]);
+  ct.appendChild(mkRow("btie","كمر رابط بكامل طول الحوائط",u(fmt(d.tie.wl,1),"م")+" · "+u(fmt(d.tie.V,1),"m3"),fmt(stageDisp[1]),dett));
+  box.appendChild(ct);
+
+  var c2=mkCard("3","الحوائط الحاملة",fmt(stageDisp[2]));
+  for(var i=0;i<d.walls.length;i++){
+    var w=d.walls[i];
+    var det=[["سُمك الحائط",fmt(w.thk,2)+" م"],["طول الحوائط",fmt(w.wl,1)+" م"],
+      ["ارتفاع الدور",fmt(w.h,2)+" م"],["حجم المباني",fmt(w.V,1)+" m3"],
+      ["طوب لكل m3",fmt(w.brPerM3,1)+" طوبة"],["طوب الدور",fmt(w.bricks)+" طوبة"],
+      ["مونة",fmt(w.mortar,1)+" m3"],["رمل المونة",fmt(w.mSand,1)+" m3"],["أسمنت المونة",fmt(w.mCem,2)+" طن"],
+      ["مصنعية",fmt(w.lab)]];
+    c2.appendChild(mkRow("bw"+i,w.name,u(fmt(w.V,1),"m3")+" · "+u(fmt(w.bricks))+" طوبة",fmt(wallDisp[i]),det));
+  }
+  box.appendChild(c2);
+
+  var c3=mkCard("4","الأسقف · كمر "+fmt(d.roofT*100,0)+" سم",fmt(stageDisp[3]));
+  for(var j=0;j<d.roofs.length;j++){
+    var s=d.roofs[j];
+    var dets=[["سُمك السقف",fmt(d.roofT,2)+" م"],["خرسانة لكل m2",fmt(d.roofT,2)+" m3"],
+      ["حديد لكل m2",fmt(d.roofT*d.kgRoof,1)+" كجم"],["خرسانة الدور",fmt(s.V,1)+" m3"]]
+      .concat(mixDetail(s.mix)).concat([["حديد",fmt(s.steel,2)+" طن"],["مصنعية",fmt(s.lab)]]);
+    c3.appendChild(mkRow("br"+j,s.name,u(fmt(s.area,1),"m2")+" · "+u(fmt(s.V,1),"m3"),fmt(roofDisp[j]),dets));
+  }
+  box.appendChild(c3);
+
+  var sTot=mkCard("","الإجماليات","");
+  sTot.appendChild(mrow("إجمالي الخرسانات (كمر رابط + أسقف)","",fmt(d.tie.total+d.st3.total)+" ج.م"));
+  sTot.appendChild(mrow("إجمالي مباني الطوب (سملات + حوائط)","",fmt(d.found.total+d.st2.total)+" ج.م"));
+  box.appendChild(sTot);
+
+  var g=el("section","card grand");
+  g.appendChild(el("div","g-label","إجمالي المشروع"));
+  g.appendChild(el("div","g-val",fmt(grandDisp)+" <small>ج.م</small>"));
+  g.appendChild(el("div","g-sub",fmt(d.grand/(d.A||1))+" ج.م للمتر المسطح · "+fmt(d.A,0)+" m2"));
+  box.appendChild(g);
+}
+
+function deleteProject(nm){
+  var r=DB.deleteProject(nm);
+  renderInputs();fillInputs();update();
+  var m=document.getElementById("projMsg");
+  if(m)m.textContent=r.msg;
+}
+
 function renderResults(d){
+  if(d&&d.type==="bearing"){renderResultsBearing(d);return;}
   var box=document.getElementById("sc-results");
   clearNode(box);
 
@@ -820,20 +1085,15 @@ function renderMaterials(d){
   box.appendChild(c);
 
   var c2=mkCard("","المصنعية","");
-  c2.appendChild(mrow("خرسانة (تأسيس + أعمدة + أسقف)",fmt(p.labConc/1000,0)+" ألف",fmt(pc.labConc)));
+  c2.appendChild(mrow((d.type==="bearing")?"خرسانة (كمر رابط + أسقف)":"خرسانة (تأسيس + أعمدة + أسقف)",fmt(p.labConc/1000,0)+" ألف",fmt(pc.labConc)));
   box.appendChild(c2);
 
-  var concTotal=p.cemConc*price("cement")+p.sandConc*price("sand")+pc.grav+pc.steel+pc.labConc;
-  var masTotal=pc.bricks+pc.labMas+p.cemMort*price("cement")+p.sandMort*price("sand");
-  var sTot=mkCard("","الإجماليات","");
-  sTot.appendChild(mrow("إجمالي خرسانات المبني","",fmt(concTotal)+" ج.م"));
-  sTot.appendChild(mrow("إجمالي مباني الطوب","",fmt(masTotal)+" ج.م"));
-  box.appendChild(sTot);
-
-  var g=el("section","card grand");
-  g.appendChild(el("div","g-label","مواد + مصنعية"));
-  g.appendChild(el("div","g-val",fmt(pc.cem+pc.sand+pc.grav+pc.steel+pc.bricks+pc.labConc+pc.labMas)+" <small>ج.م</small>"));
-  box.appendChild(g);
+  /* مفيش إجماليات هنا — الإجماليات وإجمالي المشروع في تبويب «التكلفة» بس */
+  var cnote=el("section","card");
+  var cn=el("div","hint","الإجماليات وإجمالي المشروع في تبويب «التكلفة».");
+  cn.style.padding="12px 14px";
+  cnote.appendChild(cn);
+  box.appendChild(cnote);
 }
 
 function fieldRow(id,label,hint,value,unit){
@@ -924,6 +1184,15 @@ function sheetProjects(box){
     var row=el("div","prow"+(nm===DB.active?" is-on":""));
     row.appendChild(el("span","pname",nm));
     row.appendChild(el("span","pbadge",(nm===DB.active)?"مفتوح":"افتح"));
+    var del=document.createElement("button");
+    del.type="button"; del.className="pdel"; del.textContent="امسح";
+    del.addEventListener("click",(function(x,d){return function(ev){
+      if(ev&&ev.stopPropagation)ev.stopPropagation();
+      if(d.getAttribute("data-armed")==="1"){deleteProject(x);return false;}
+      d.setAttribute("data-armed","1"); d.textContent="متأكد؟"; d.className="pdel armed";
+      return false;
+    };})(nm,del));
+    row.appendChild(del);
     row.setAttribute("data-proj",nm);
     row.addEventListener("click",(function(x){return function(){openProject(x);};})(nm));
     c.appendChild(row);
@@ -964,7 +1233,17 @@ function sheetProject(box){
   fac.appendChild(sel);
   c0.appendChild(fac);
 
-  var seg=el("div","seg");
+  var trow=el("div","newproj");
+  var tb=document.createElement("button");
+  tb.type="button"; tb.id="changeType"; tb.className="chip";
+  tb.textContent="تغيير نوع المنشأ";
+  tb.addEventListener("click",function(){showStart();});
+  trow.appendChild(tb);
+  c0.appendChild(trow);
+  var tnote=el("div","hint",""); tnote.id="typeNote";
+  c0.appendChild(tnote);
+
+  var seg=el("div","seg"); seg.id="slabSeg";
   var b1=document.createElement("button"); b1.type="button"; b1.setAttribute("data-slab","flat"); b1.textContent="بلاطة مسطحة 20 سم";
   var b2=document.createElement("button"); b2.type="button"; b2.setAttribute("data-slab","solid"); b2.textContent="بلاطة عادية 15 سم";
   b1.addEventListener("click",function(){state.slab="flat";save();update();});
@@ -986,13 +1265,18 @@ function sheetCoefs(box,sheetId){
   for(var g=0;g<COEFS.length;g++){
     var grp=COEFS[g];
     if(grp.sheet!==sheetId)continue;
+    if(grp.type&&grp.type!==state.type)continue;
     var card=mkCard("",grp.group,"");
+    var shown=0;
     for(var k=0;k<grp.items.length;k++){
       var it=grp.items[k];
-      if(it.type==="select"){card.appendChild(selectRow(it));continue;}
-      card.appendChild(fieldRow("c_"+it.id,it.label,it.src,it.val,it.unit));
+      if(it.type&&it.type!=="select"&&it.type!==state.type)continue;
+      if(it.type==="select"&&it.selType&&it.selType!==state.type)continue;
+      if(it.type==="select"){card.appendChild(selectRow(it));shown++;continue;}
+      var lbl=(state.type==="bearing"&&it.labelBearing)?it.labelBearing:it.label;
+      card.appendChild(fieldRow("c_"+it.id,lbl,it.src,it.val,it.unit));shown++;
     }
-    box.appendChild(card);
+    if(shown)box.appendChild(card);
   }
 }
 
@@ -1082,12 +1366,14 @@ function fillInputs(){
 }
 
 function renderTop(d){
-  document.getElementById("topGrand").textContent=fmt(d.grand);
-  document.getElementById("barSub").textContent=d.nF+" أدوار · "+(state.slab==="flat"?"بلاطة مسطحة":"بلاطة عادية")+" · "+fmt(d.A,0)+" m2";
+  var mode;
+  if(d.type==="bearing")mode="حوائط حاملة"+(d.warn4?" (الحد)":"");
+  else mode=(state.slab==="flat")?"بلاطة مسطحة":"بلاطة عادية";
+  document.getElementById("barSub").textContent=d.nF+" أدوار · "+mode+" · "+fmt(d.A,0)+" m2";
 }
 
 function renderSlabSeg(){
-  var btns=document.querySelectorAll("#sc-inputs .seg button");
+  var btns=document.querySelectorAll("#sc-inputs .seg button[data-slab]");
   each(btns,function(b){
     var on=(b.getAttribute("data-slab")===state.slab);
     b.className=on?"is-on":"";
@@ -1139,6 +1425,7 @@ function update(){
   safeRun("النتائج",function(){renderResults(d);});
   safeRun("المواد",function(){renderMaterials(d);});
   safeRun("أزرار البلاطة",function(){renderSlabSeg();});
+  safeRun("نوع المبني",function(){renderTypeRows();});
   safeRun("البيانات المحفوظة",function(){renderSaved();});
   safeRun("معاملات البلاطة",function(){syncModeRows();});
 }
@@ -1157,6 +1444,13 @@ document.addEventListener("DOMContentLoaded",function(){
     });
   });
   safeRun("استرجاع التبويب",function(){showTab("results");});
+  safeRun("شاشة نوع المنشأ",function(){
+    var bs=document.querySelectorAll("#start .s-btn");
+    each(bs,function(b){
+      b.addEventListener("click",function(){pickType(b.getAttribute("data-pick"));});
+    });
+    showStart();
+  });
 });
 
 </script>
